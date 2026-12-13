@@ -112,3 +112,25 @@ dd { margin: 0; text-align: right; }
 .drop-preview { position: absolute; top: 0; bottom: 0; pointer-events: none; z-index: 2; }
 .drop-preview.ok { background: rgba(31, 111, 235, 0.25); border: 2px dashed var(--accent); }
 .drop-preview.blocked { background: rgba(198, 40, 40, 0.2); border: 2px dashed var(--danger); }
+
+select { font: inherit; padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; width: 100%; margin-top: 3px; background: #fff; }
+
+.tabs { display: flex; gap: 2px; margin-left: 16px; background: #eef0f3; padding: 2px; border-radius: 6px; }
+.tabs button { border: 0; background: transparent; }
+.tabs button.active { background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); font-weight: 600; }
+
+.workspace.view-einpolig, .workspace.view-allpolig { grid-template-columns: 1fr 300px; }
+.plan { overflow: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+.plan-toolbar { display: flex; align-items: center; gap: 8px; }
+.plan-toolbar .hint { margin: 0; }
+.plan-sheet { align-self: flex-start; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); background: #fff; }
+.plan-sheet svg { display: block; }
+
+@media print {
+  @page { size: A3 landscape; margin: 10mm; }
+  body { background: #fff; }
+  .toolbar, .library, .props, .plan-toolbar { display: none !important; }
+  .app, .workspace, .plan { display: block; height: auto; overflow: visible; padding: 0; }
+  .plan-sheet { box-shadow: none; }
+  .plan-sheet svg { max-width: 100%; height: auto; }
+}

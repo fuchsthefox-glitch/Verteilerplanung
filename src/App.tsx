@@ -3,10 +3,20 @@ import { Board } from './components/Board'
 import { DeviceLibrary } from './components/DeviceLibrary'
 import type { DragPayload } from './components/drag'
 import { PropertiesPanel } from './components/PropertiesPanel'
+import type { PlanMode } from './schematic/layout'
+import { PlanView } from './schematic/PlanView'
 import { createDistribution, isDistribution, reducer } from './model/distribution'
 import { findFreeStart } from './model/layout'
 import type { Distribution } from './model/types'
 import { loadDistribution, saveDistribution } from './storage'
+
+type View = 'aufbau' | PlanMode
+
+const VIEWS: { id: View; label: string }[] = [
+  { id: 'aufbau', label: 'Aufbau' },
+  { id: 'einpolig', label: 'Übersicht einpolig' },
+  { id: 'allpolig', label: 'Stromlauf allpolig' },
+]
 
 interface Props {
   initial?: Distribution
@@ -17,6 +27,7 @@ export default function App({ initial }: Props) {
   const [drag, setDrag] = useState<DragPayload | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [view, setView] = useState<View>('aufbau')
   const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => saveDistribution(dist), [dist])
@@ -48,6 +59,20 @@ export default function App({ initial }: Props) {
       <header className="toolbar">
         <h1>Verteilerplanung</h1>
         <span className="dist-name">{dist.name}</span>
+        <nav className="tabs" role="tablist" aria-label="Ansicht">
+          {VIEWS.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              role="tab"
+              aria-selected={view === v.id}
+              className={view === v.id ? 'active' : ''}
+              onClick={() => setView(v.id)}
+            >
+              {v.label}
+            </button>
+          ))}
+        </nav>
         <div className="spacer" />
         {message && (
           <span className="message" role="status">
@@ -83,7 +108,8 @@ export default function App({ initial }: Props) {
           }}
         />
       </header>
-      <div className="workspace">
+      <div className={`workspace view-${view}`}>
+        {view === 'aufbau' && (
         <DeviceLibrary
           onDragStart={setDrag}
           onDragEnd={() => setDrag(null)}
@@ -93,15 +119,20 @@ export default function App({ initial }: Props) {
             setMessage(hasSpace ? null : 'Kein Platz mehr frei.')
           }}
         />
-        <Board
-          dist={dist}
-          drag={drag}
-          selectedId={selectedId}
-          dispatch={dispatch}
-          onSelect={setSelectedId}
-          onDragStart={setDrag}
-          onDragEnd={() => setDrag(null)}
-        />
+        )}
+        {view === 'aufbau' ? (
+          <Board
+            dist={dist}
+            drag={drag}
+            selectedId={selectedId}
+            dispatch={dispatch}
+            onSelect={setSelectedId}
+            onDragStart={setDrag}
+            onDragEnd={() => setDrag(null)}
+          />
+        ) : (
+          <PlanView dist={dist} mode={view} selectedId={selectedId} onSelect={setSelectedId} />
+        )}
         <PropertiesPanel dist={dist} selectedId={selectedId} dispatch={dispatch} onDeselect={() => setSelectedId(null)} />
       </div>
     </div>

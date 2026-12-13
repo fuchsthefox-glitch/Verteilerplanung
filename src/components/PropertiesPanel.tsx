@@ -1,7 +1,8 @@
 import { CATEGORY_LABELS } from '../model/catalog'
 import type { Action, DevicePatch } from '../model/distribution'
 import { locateDevice, totalTE } from '../model/layout'
-import type { DeviceSpec, Distribution } from '../model/types'
+import { buildTopology, feederOptions, phaseCount, PHASES } from '../model/topology'
+import type { DeviceSpec, Distribution, NetworkSystem, Phase } from '../model/types'
 
 interface Props {
   dist: Distribution
@@ -39,6 +40,17 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
           Name
           <input value={dist.name} onChange={(e) => dispatch({ type: 'rename', name: e.target.value })} />
         </label>
+        <label>
+          Netzsystem
+          <select
+            value={dist.network ?? 'TN-S'}
+            onChange={(e) => dispatch({ type: 'setNetwork', network: e.target.value as NetworkSystem })}
+          >
+            <option value="TN-S">TN-S</option>
+            <option value="TN-C-S">TN-C-S</option>
+            <option value="TT">TT</option>
+          </select>
+        </label>
         <dl className="summary">
           <dt>Felder</dt>
           <dd>{dist.fields.length}</dd>
@@ -53,6 +65,9 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
   }
 
   const { device, field, row } = loc
+  const node = buildTopology(dist).nodes.get(device.id)
+  const feeders = feederOptions(dist, device)
+  const inheritsPhase = node?.parent !== null && node?.parent?.phase !== undefined
   const update = (patch: DevicePatch) =>
     dispatch({ type: 'updateDevice', deviceId: device.id, patch })
 
@@ -72,6 +87,48 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
           value={device.circuit.description}
           placeholder="z. B. Küche Steckdosen"
           onChange={(e) => update({ circuit: { description: e.target.value } })}
+        />
+      </label>
+      {node && device.spec.category !== 'hauptschalter' && (
+        <label>
+          Vorgeschaltet
+          <select
+            value={device.feedFromId ?? ''}
+            onChange={(e) => update({ feedFromId: e.target.value || undefined })}
+          >
+            <option value="">Automatisch ({node.parent?.device.designation || 'Einspeisung'})</option>
+            {feeders.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.designation} {f.spec.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {node && phaseCount(device.spec) === 1 && (
+        <label>
+          Außenleiter
+          <select
+            value={inheritsPhase ? '' : (device.phase ?? '')}
+            disabled={inheritsPhase}
+            title={inheritsPhase ? 'Vorgegeben durch das vorgeschaltete Gerät' : undefined}
+            onChange={(e) => update({ phase: (e.target.value || undefined) as Phase | undefined })}
+          >
+            <option value="">Automatisch ({node.phase})</option>
+            {PHASES.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label>
+        Leitungstyp
+        <input
+          value={device.circuit.cableType ?? ''}
+          placeholder="NYM-J"
+          onChange={(e) => update({ circuit: { cableType: e.target.value || undefined } })}
         />
       </label>
       <label>

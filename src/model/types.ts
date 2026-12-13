@@ -29,6 +29,12 @@ export type RcdType = 'AC' | 'A' | 'F' | 'B'
 /** Prüfklasse von Überspannungs-Schutzeinrichtungen (DIN EN 61643-11). */
 export type SpdClass = 'T1' | 'T2' | 'T1+T2' | 'T3'
 
+/** Außenleiter. */
+export type Phase = 'L1' | 'L2' | 'L3'
+
+/** Netzsystem nach DIN VDE 0100-100. */
+export type NetworkSystem = 'TN-S' | 'TN-C-S' | 'TT'
+
 /** Generische technische Kenndaten eines Reiheneinbaugeräts. */
 export interface DeviceSpec {
   category: DeviceCategory
@@ -57,6 +63,8 @@ export interface DeviceTemplate extends DeviceSpec {
  */
 export interface Circuit {
   description: string
+  /** Leitungstyp, z. B. "NYM-J". */
+  cableType?: string
   cableCrossSectionMm2?: number
   cableLengthM?: number
 }
@@ -73,6 +81,10 @@ export interface PlacedDevice {
   /** Betriebsmittelkennzeichen, z. B. "-F1". */
   designation: string
   circuit: Circuit
+  /** Vorgeschaltetes Gerät (Hauptschalter oder RCD). Fehlt es, wird es automatisch bestimmt. */
+  feedFromId?: string
+  /** Außenleiter bei einphasigen Geräten. Fehlt er, wird er automatisch verteilt. */
+  phase?: Phase
 }
 
 /** Eine Hutschiene mit fester Breite in TE. */
@@ -94,6 +106,8 @@ export interface Distribution {
   id: string
   name: string
   fields: Field[]
+  /** Netzsystem der Einspeisung, Standard TN-S. */
+  network?: NetworkSystem
 }
 
 /** Zielposition für ein Gerät. */
