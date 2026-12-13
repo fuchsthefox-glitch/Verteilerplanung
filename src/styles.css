@@ -76,7 +76,9 @@ dd { margin: 0; text-align: right; }
 .row-line { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; }
 .row-wrap { display: flex; align-items: center; gap: 6px; }
 .row-label, .row-usage { font-size: 11px; color: var(--muted); width: 28px; }
-.row-usage { width: 36px; text-align: right; }
+.row-usage { width: 24px; text-align: right; }
+.row-width { width: 58px; padding: 2px 4px; font-size: 12px; }
+.row-unit { font-size: 11px; color: var(--muted); }
 .icon { padding: 0 6px; line-height: 1.4; }
 
 .row {

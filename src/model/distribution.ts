@@ -1,6 +1,6 @@
 import { nextDesignation } from './designation'
 import { newId } from './id'
-import { canPlace, findFreeStart, findRow, locateDevice } from './layout'
+import { canPlace, findFreeStart, findRow, locateDevice, minRowWidth } from './layout'
 import type { Circuit, DeviceTemplate, Distribution, Field, PlacedDevice, Row, SlotRef } from './types'
 
 export const DEFAULT_ROW_WIDTH_TE = 12
@@ -43,6 +43,7 @@ export type Action =
   | { type: 'removeField'; fieldId: string }
   | { type: 'addRow'; fieldId: string }
   | { type: 'removeRow'; fieldId: string; rowId: string }
+  | { type: 'setRowWidth'; fieldId: string; rowId: string; widthTE: number }
   | { type: 'load'; distribution: Distribution }
 
 function mapRows(dist: Distribution, fn: (row: Row, field: Field) => Row): Distribution {
@@ -139,7 +140,7 @@ export function reducer(dist: Distribution, action: Action): Distribution {
       return {
         ...dist,
         fields: dist.fields.map((f) =>
-          f.id === action.fieldId ? { ...f, rows: [...f.rows, createRow(f.rows[0]?.widthTE)] } : f,
+          f.id === action.fieldId ? { ...f, rows: [...f.rows, createRow(f.rows.at(-1)?.widthTE)] } : f,
         ),
       }
     case 'removeRow': {
@@ -152,6 +153,11 @@ export function reducer(dist: Distribution, action: Action): Distribution {
           f.id === field.id ? { ...f, rows: f.rows.filter((r) => r.id !== row.id) } : f,
         ),
       }
+    }
+    case 'setRowWidth': {
+      const row = findRow(dist, action.fieldId, action.rowId)
+      if (!row || !Number.isInteger(action.widthTE) || action.widthTE < minRowWidth(row)) return dist
+      return mapRows(dist, (r) => (r.id === row.id ? { ...r, widthTE: action.widthTE } : r))
     }
     case 'load':
       return action.distribution

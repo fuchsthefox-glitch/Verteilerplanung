@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { shortLabel } from '../model/catalog'
-import { canPlace } from '../model/layout'
+import { canPlace, minRowWidth } from '../model/layout'
 import type { Row, SlotRef } from '../model/types'
 import { TE_PX, type DragPayload } from './drag'
 
@@ -14,9 +14,10 @@ interface Props {
   onDragStart: (payload: DragPayload) => void
   onDragEnd: () => void
   onDrop: (target: SlotRef) => void
+  onWidthChange: (widthTE: number) => void
 }
 
-export function RowView({ fieldId, row, index, drag, selectedId, onSelect, onDragStart, onDragEnd, onDrop }: Props) {
+export function RowView({ fieldId, row, index, drag, selectedId, onSelect, onDragStart, onDragEnd, onDrop, onWidthChange }: Props) {
   const [preview, setPreview] = useState<{ startTE: number; valid: boolean } | null>(null)
 
   const targetStart = (clientX: number, rect: DOMRect): number =>
@@ -77,9 +78,39 @@ export function RowView({ fieldId, row, index, drag, selectedId, onSelect, onDra
           </button>
         ))}
       </div>
-      <span className="row-usage">
-        {row.devices.reduce((s, d) => s + d.spec.widthTE, 0)}/{row.widthTE}
-      </span>
+      <span className="row-usage">{row.devices.reduce((s, d) => s + d.spec.widthTE, 0)}/</span>
+      <WidthInput
+        key={row.widthTE}
+        label={`Breite Reihe ${index + 1} in TE`}
+        value={row.widthTE}
+        min={minRowWidth(row)}
+        onCommit={onWidthChange}
+      />
+      <span className="row-unit">TE</span>
     </div>
+  )
+}
+
+/** Zahlenfeld, das erst bei Enter oder Verlassen übernimmt, damit Zwischenwerte beim Tippen nicht abgelehnt werden. */
+function WidthInput({ label, value, min, onCommit }: { label: string; value: number; min: number; onCommit: (v: number) => void }) {
+  const [draft, setDraft] = useState(String(value))
+  const commit = () => {
+    const v = Number(draft)
+    if (Number.isInteger(v) && v >= min && v !== value) onCommit(v)
+    else setDraft(String(value))
+  }
+  return (
+    <input
+      className="row-width"
+      type="number"
+      min={min}
+      step={1}
+      aria-label={label}
+      title={`Reihenbreite in TE, mindestens ${min}, nach oben unbegrenzt`}
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+    />
   )
 }

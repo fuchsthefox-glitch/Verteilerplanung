@@ -54,6 +54,7 @@ export function Board({ dist, drag, selectedId, dispatch, onSelect, onDragStart,
                   onDragStart={onDragStart}
                   onDragEnd={onDragEnd}
                   onDrop={handleDrop}
+                  onWidthChange={(widthTE) => dispatch({ type: 'setRowWidth', fieldId: field.id, rowId: row.id, widthTE })}
                 />
                 <button
                   type="button"

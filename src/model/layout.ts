@@ -18,6 +18,11 @@ export function findFreeStart(row: Row, widthTE: number): number | null {
   return null
 }
 
+/** Kleinste zulässige Reihenbreite: rechtes Ende des letzten Geräts, mindestens 1 TE. Nach oben unbegrenzt. */
+export function minRowWidth(row: Row): number {
+  return Math.max(1, ...row.devices.map((d) => d.startTE + d.spec.widthTE))
+}
+
 export function usedTE(row: Row): number {
   return row.devices.reduce((sum, d) => sum + d.spec.widthTE, 0)
 }

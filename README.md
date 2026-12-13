@@ -5,7 +5,7 @@ Normen (DIN VDE 0100 ff., DIN 43880 für das TE-Raster), nicht ein Herstellerkat
 
 ## Stand
 
-- Verteiler mit Feldern und Reihen (Hutschienen, Standard 12 TE je Reihe)
+- Verteiler mit Feldern und Reihen (Hutschienen); Reihenbreite je Reihe frei wählbar, nach oben unbegrenzt (Start: 12 TE)
 - Generischer Gerätekatalog: Hauptschalter, LS, RCD, RCBO, SPD, Schütze, Klemmen, Leerfelder
 - Bestückung per Drag-and-drop (oder Doppelklick = erste freie Stelle), Geräte verschiebbar
 - Kollisionsprüfung im TE-Raster, automatische BMK (`-Q1`, `-F1`, `-X1` …)

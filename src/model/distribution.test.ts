@@ -83,6 +83,25 @@ describe('reducer', () => {
   })
 })
 
+describe('Reihenbreite', () => {
+  it('ist nach oben frei wählbar, aber nicht kleiner als die Belegung', () => {
+    const { d, fieldId, rowId } = setup()
+    const a = reducer(d, { type: 'addDevice', template: tpl('rcd-4p-40-30-a'), target: { fieldId, rowId, startTE: 6 } })
+    const wide = reducer(a, { type: 'setRowWidth', fieldId, rowId, widthTE: 120 })
+    expect(wide.fields[0].rows[0].widthTE).toBe(120)
+    expect(reducer(wide, { type: 'setRowWidth', fieldId, rowId, widthTE: 9 })).toBe(wide)
+    expect(reducer(wide, { type: 'setRowWidth', fieldId, rowId, widthTE: 10 }).fields[0].rows[0].widthTE).toBe(10)
+    expect(reducer(wide, { type: 'setRowWidth', fieldId, rowId, widthTE: 2.5 })).toBe(wide)
+  })
+
+  it('übernimmt beim Hinzufügen die Breite der letzten Reihe', () => {
+    const { d, fieldId, row2Id } = setup()
+    const a = reducer(d, { type: 'setRowWidth', fieldId, rowId: row2Id, widthTE: 24 })
+    const b = reducer(a, { type: 'addRow', fieldId })
+    expect(b.fields[0].rows[2].widthTE).toBe(24)
+  })
+})
+
 describe('isDistribution', () => {
   it('erkennt gültige und ungültige Daten', () => {
     expect(isDistribution(createDistribution())).toBe(true)
