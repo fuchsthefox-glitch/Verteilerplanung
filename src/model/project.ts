@@ -64,7 +64,13 @@ function cloneDistribution(d: Distribution, name: string): Distribution {
   }))
   for (const f of fields)
     for (const r of f.rows)
-      for (const dev of r.devices) if (dev.feedFromId) dev.feedFromId = ids.get(dev.feedFromId)
+      for (const dev of r.devices) {
+        if (dev.feedFromId) dev.feedFromId = ids.get(dev.feedFromId)
+        if (dev.controlledBy) {
+          const id = ids.get(dev.controlledBy.deviceId)
+          dev.controlledBy = id ? { ...dev.controlledBy, deviceId: id } : undefined
+        }
+      }
   return { ...d, id: newId('dist'), name, fields }
 }
 

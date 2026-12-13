@@ -37,6 +37,7 @@ export function CircuitList({ dist, projectName, selectedId, onSelect }: Props) 
                 <th>Kenndaten</th>
                 <th>Leiter</th>
                 <th>Vorgeschaltet</th>
+                <th>Aktor</th>
                 <th>Stromkreis</th>
                 <th>Leitung</th>
                 <th>Verlegeart</th>
@@ -58,6 +59,7 @@ export function CircuitList({ dist, projectName, selectedId, onSelect }: Props) 
                     <td>{shortLabel(n.device.spec)}</td>
                     <td>{phaseCount(n.device.spec) === 3 ? 'L1–L3' : n.phase}</td>
                     <td>{n.parent?.device.designation ?? 'Einspeisung'}</td>
+                    <td>{n.controller ? `${n.controller.device.designation} K${n.controller.channel}` : ''}</td>
                     <td>{n.device.circuit.description}</td>
                     <td>{final ? cableLabel(n) : ''}</td>
                     <td>{final ? (n.device.circuit.installationMethod ?? 'C') : ''}</td>

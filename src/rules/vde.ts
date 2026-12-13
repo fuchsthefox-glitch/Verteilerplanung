@@ -232,6 +232,41 @@ export const knxBusstrom: Rule = {
   },
 }
 
+export const aktorkanaele: Rule = {
+  id: 'aktorkanaele',
+  normReference: 'DIN VDE 0100-430, Herstellerangaben',
+  title: 'Aktorkanäle richtig belegt',
+  check: (_d, t) => {
+    const out: Finding[] = []
+    const byChannel = new Map<string, CircuitNode[]>()
+    for (const n of t.nodes.values()) {
+      const ctl = n.controller
+      if (!ctl) continue
+      const key = `${ctl.device.id}:${ctl.channel}`
+      byChannel.set(key, [...(byChannel.get(key) ?? []), n])
+      const chA = ctl.device.spec.channelCurrentA
+      const lsIn = n.device.spec.ratedCurrentA
+      if (chA !== undefined && lsIn !== undefined && lsIn > chA) {
+        out.push(
+          f('aktorkanaele', 'warnung', `${n.device.designation} (${lsIn} A) schaltet über ${ctl.device.designation} Kanal ${ctl.channel} mit nur ${chA} A. Kanal kann überlastet werden.`, [n.device.id, ctl.device.id]),
+        )
+      }
+      if (phaseCount(n.device.spec) === 3) {
+        out.push(f('aktorkanaele', 'warnung', `${n.device.designation} ist dreiphasig, ein Aktorkanal schaltet in der Regel nur einen Außenleiter.`, [n.device.id]))
+      }
+    }
+    for (const [, nodes] of byChannel) {
+      if (nodes.length > 1) {
+        const ctl = nodes[0].controller!
+        out.push(
+          f('aktorkanaele', 'fehler', `${ctl.device.designation} Kanal ${ctl.channel} ist mehrfach belegt: ${nodes.map((n) => n.device.designation).join(', ')}.`, nodes.map((n) => n.device.id)),
+        )
+      }
+    }
+    return out
+  },
+}
+
 export const VDE_RULES: Rule[] = [
   leitungsschutz,
   spannungsfall,
@@ -243,6 +278,7 @@ export const VDE_RULES: Rule[] = [
   rcdAufteilung,
   phasenSymmetrie,
   knxBusstrom,
+  aktorkanaele,
 ]
 
 export function checkDistribution(dist: Distribution): Finding[] {

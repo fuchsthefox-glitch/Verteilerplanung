@@ -22,6 +22,8 @@ export interface CircuitNode {
   phase?: Phase
   feedIsAuto: boolean
   phaseIsAuto: boolean
+  /** Aktor und Kanal, falls der Stromkreis über einen Aktor geschaltet wird. */
+  controller?: { device: PlacedDevice; channel: number }
 }
 
 export interface Topology {
@@ -51,7 +53,9 @@ function readingOrder(dist: Distribution): PlacedDevice[] {
 }
 
 export function buildTopology(dist: Distribution): Topology {
-  const ordered = readingOrder(dist).filter((d) => phaseCount(d.spec) > 0)
+  const all = readingOrder(dist)
+  const ordered = all.filter((d) => phaseCount(d.spec) > 0)
+  const actuators = new Map(all.filter(isActuator).map((d) => [d.id, d]))
   const byId = new Map(ordered.map((d) => [d.id, d]))
   const main = ordered.find((d) => d.spec.category === 'hauptschalter')
 
@@ -83,6 +87,11 @@ export function buildTopology(dist: Distribution): Topology {
       parent = allowed.includes('rcd') && lastRcd ? lastRcd : main
     }
     if (d.spec.category === 'rcd') lastRcd = d
+    const ctl = d.controlledBy
+    const act = ctl ? actuators.get(ctl.deviceId) : undefined
+    if (ctl && act && ctl.channel >= 1 && ctl.channel <= (act.spec.channels ?? 0)) {
+      node.controller = { device: act, channel: ctl.channel }
+    }
     if (parent) {
       const p = nodes.get(parent.id)!
       node.parent = p
@@ -118,6 +127,18 @@ export function buildTopology(dist: Distribution): Topology {
   roots.forEach(assign)
 
   return { roots, nodes }
+}
+
+/** Bus- oder Smart-Home-Gerät mit Kanälen, das Stromkreise schalten kann. */
+export function isActuator(d: PlacedDevice): boolean {
+  return (d.spec.category === 'knx' || d.spec.category === 'smarthome') && (d.spec.channels ?? 0) > 0 &&
+    (d.spec.channelKind ?? 'ausgang') === 'ausgang' &&
+    !d.spec.busSupplyMA
+}
+
+/** Alle Aktoren im Verteiler (für Auswahllisten). */
+export function actuatorOptions(dist: Distribution): PlacedDevice[] {
+  return readingOrder(dist).filter(isActuator)
 }
 
 /** Mögliche Einspeisungen für ein Gerät (für Auswahllisten). */

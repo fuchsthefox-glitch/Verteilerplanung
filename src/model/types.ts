@@ -57,6 +57,8 @@ export interface DeviceSpec {
   spdClass?: SpdClass
   /** Anzahl Kanäle (Aktoren, Eingänge, Erweiterungen). */
   channels?: number
+  /** Art der Kanäle: Ausgänge schalten Stromkreise, Eingänge und Busanschlüsse nicht. Standard: Ausgang. */
+  channelKind?: 'ausgang' | 'eingang' | 'bus'
   /** Schaltstrom je Kanal in A. */
   channelCurrentA?: number
   /** Stromaufnahme aus dem KNX-Bus in mA. */
@@ -104,6 +106,15 @@ export interface PlacedDevice {
   feedFromId?: string
   /** Außenleiter bei einphasigen Geräten. Fehlt er, wird er automatisch verteilt. */
   phase?: Phase
+  /** Aktorkanal, über den der Stromkreis geschaltet wird (KNX-/Smart-Home-Aktor). */
+  controlledBy?: ControlRef
+}
+
+export interface ControlRef {
+  /** PlacedDevice.id des Aktors. */
+  deviceId: string
+  /** Kanal, 1-basiert. */
+  channel: number
 }
 
 /** Eine Hutschiene mit fester Breite in TE. */

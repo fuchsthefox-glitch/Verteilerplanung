@@ -71,16 +71,16 @@ export const CATALOG: DeviceTemplate[] = [
   { id: 'knx-ja-8', category: 'knx', label: 'KNX-Jalousieaktor 8-fach 230 V', widthTE: 8, channels: 8, channelCurrentA: 6, busLoadMA: 10 },
   { id: 'knx-da-4', category: 'knx', label: 'KNX-Universal-Dimmaktor 4-fach', widthTE: 8, channels: 4, busLoadMA: 10 },
   { id: 'knx-hz-6', category: 'knx', label: 'KNX-Heizungsaktor 6-fach 230 V', widthTE: 4, channels: 6, busLoadMA: 10 },
-  { id: 'knx-be-8', category: 'knx', label: 'KNX-Binäreingang 8-fach 230 V', widthTE: 4, channels: 8, busLoadMA: 10 },
-  { id: 'knx-dali', category: 'knx', label: 'KNX-DALI-Gateway 2 Ausgänge', widthTE: 4, channels: 2, busLoadMA: 10 },
+  { id: 'knx-be-8', category: 'knx', label: 'KNX-Binäreingang 8-fach 230 V', widthTE: 4, channels: 8, busLoadMA: 10, channelKind: 'eingang' },
+  { id: 'knx-dali', category: 'knx', label: 'KNX-DALI-Gateway 2 Ausgänge', widthTE: 4, channels: 2, busLoadMA: 10, channelKind: 'bus' },
   { id: 'knx-logik', category: 'knx', label: 'KNX-Logik-/Visualisierungsserver', widthTE: 4, busLoadMA: 10 },
 
   // Herstellerneutrale Smart-Home-Steuerung
   { id: 'sh-zentrale', category: 'smarthome', label: 'Smart-Home-Zentrale', widthTE: 9 },
   { id: 'sh-relais-8', category: 'smarthome', label: 'Relais-Erweiterung 8-fach 16 A', widthTE: 4, channels: 8, channelCurrentA: 16 },
   { id: 'sh-dimmer-4', category: 'smarthome', label: 'Dimmer-Erweiterung 4-fach', widthTE: 4, channels: 4 },
-  { id: 'sh-di-8', category: 'smarthome', label: 'Digitaleingang-Erweiterung 8-fach', widthTE: 2, channels: 8 },
-  { id: 'sh-ai-4', category: 'smarthome', label: 'Analogeingang-Erweiterung 4-fach', widthTE: 2, channels: 4 },
+  { id: 'sh-di-8', category: 'smarthome', label: 'Digitaleingang-Erweiterung 8-fach', widthTE: 2, channels: 8, channelKind: 'eingang' },
+  { id: 'sh-ai-4', category: 'smarthome', label: 'Analogeingang-Erweiterung 4-fach', widthTE: 2, channels: 4, channelKind: 'eingang' },
   { id: 'sh-gw', category: 'smarthome', label: 'Bus-/Funk-Gateway', widthTE: 2 },
   { id: 'sh-nt-24', category: 'smarthome', label: 'Netzteil 24 V DC 2,5 A', widthTE: 4, designationPrefix: 'G' },
 ]
@@ -97,9 +97,9 @@ export const VENDOR_CATALOGS: { vendor: string; devices: DeviceTemplate[] }[] = 
       { id: 'lox-miniserver-compact', vendor: 'Loxone', category: 'smarthome', label: 'Loxone Miniserver Compact', widthTE: 6, channels: 2, channelCurrentA: 16 },
       { id: 'lox-relay-ext', vendor: 'Loxone', category: 'smarthome', label: 'Loxone Relay Extension (14 Relais)', widthTE: 9, channels: 14, channelCurrentA: 16 },
       { id: 'lox-dimmer-ext', vendor: 'Loxone', category: 'smarthome', label: 'Loxone Dimmer Extension (4 Kanäle)', widthTE: 9, channels: 4 },
-      { id: 'lox-tree-ext', vendor: 'Loxone', category: 'smarthome', label: 'Loxone Tree Extension', widthTE: 2, channels: 2 },
-      { id: 'lox-di-ext', vendor: 'Loxone', category: 'smarthome', label: 'Loxone DI Extension (20 Eingänge)', widthTE: 2, channels: 20 },
-      { id: 'lox-ai-ext', vendor: 'Loxone', category: 'smarthome', label: 'Loxone AI Extension (8 Eingänge)', widthTE: 2, channels: 8 },
+      { id: 'lox-tree-ext', vendor: 'Loxone', category: 'smarthome', label: 'Loxone Tree Extension', widthTE: 2, channels: 2, channelKind: 'bus' },
+      { id: 'lox-di-ext', vendor: 'Loxone', category: 'smarthome', label: 'Loxone DI Extension (20 Eingänge)', widthTE: 2, channels: 20, channelKind: 'eingang' },
+      { id: 'lox-ai-ext', vendor: 'Loxone', category: 'smarthome', label: 'Loxone AI Extension (8 Eingänge)', widthTE: 2, channels: 8, channelKind: 'eingang' },
     ],
   },
 ]

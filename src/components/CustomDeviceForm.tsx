@@ -44,6 +44,7 @@ export function CustomDeviceForm({ initial, onSave, onCancel }: Props) {
     if (c === 'uess') clean.spdClass = d.spdClass ?? 'T2'
     if (isBus) {
       if (d.channels !== undefined) clean.channels = d.channels
+      if (d.channelKind && d.channelKind !== 'ausgang') clean.channelKind = d.channelKind
       if (d.channelCurrentA !== undefined) clean.channelCurrentA = d.channelCurrentA
       if (c === 'knx' && d.busLoadMA !== undefined) clean.busLoadMA = d.busLoadMA
       if (c === 'knx' && d.busSupplyMA !== undefined) {
@@ -135,6 +136,14 @@ export function CustomDeviceForm({ initial, onSave, onCancel }: Props) {
             <label>
               Kanäle
               <input type="number" min={0} step={1} value={d.channels ?? ''} onChange={(e) => set({ channels: num(e.target.value) })} />
+            </label>
+            <label>
+              Kanalart
+              <select value={d.channelKind ?? 'ausgang'} onChange={(e) => set({ channelKind: e.target.value as 'ausgang' | 'eingang' | 'bus' })}>
+                <option value="ausgang">Ausgang</option>
+                <option value="eingang">Eingang</option>
+                <option value="bus">Busanschluss</option>
+              </select>
             </label>
             <label>
               A je Kanal
