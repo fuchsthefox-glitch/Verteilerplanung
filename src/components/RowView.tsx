@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { shortLabel } from '../model/catalog'
 import { canPlace, minRowWidth } from '../model/layout'
 import type { Row, SlotRef } from '../model/types'
+import type { Severity } from '../rules/types'
 import { TE_PX, type DragPayload } from './drag'
 
 interface Props {
@@ -15,9 +16,10 @@ interface Props {
   onDragEnd: () => void
   onDrop: (target: SlotRef) => void
   onWidthChange: (widthTE: number) => void
+  flags?: Map<string, Severity>
 }
 
-export function RowView({ fieldId, row, index, drag, selectedId, onSelect, onDragStart, onDragEnd, onDrop, onWidthChange }: Props) {
+export function RowView({ fieldId, row, index, drag, selectedId, onSelect, onDragStart, onDragEnd, onDrop, onWidthChange, flags }: Props) {
   const [preview, setPreview] = useState<{ startTE: number; valid: boolean } | null>(null)
 
   const targetStart = (clientX: number, rect: DOMRect): number =>
@@ -59,7 +61,7 @@ export function RowView({ fieldId, row, index, drag, selectedId, onSelect, onDra
           <button
             type="button"
             key={d.id}
-            className={`device cat-${d.spec.category}${d.id === selectedId ? ' selected' : ''}`}
+            className={`device cat-${d.spec.category}${d.id === selectedId ? ' selected' : ''}${flags?.get(d.id) ? ` flag-${flags.get(d.id)}` : ''}`}
             style={{ left: d.startTE * TE_PX, width: d.spec.widthTE * TE_PX }}
             title={`${d.designation} ${d.spec.label}${d.circuit.description ? ` – ${d.circuit.description}` : ''}`}
             draggable

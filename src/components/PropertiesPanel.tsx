@@ -2,7 +2,9 @@ import { CATEGORY_LABELS } from '../model/catalog'
 import type { Action, DevicePatch } from '../model/distribution'
 import { locateDevice, totalTE } from '../model/layout'
 import { buildTopology, feederOptions, phaseCount, PHASES } from '../model/topology'
-import type { DeviceSpec, Distribution, NetworkSystem, Phase } from '../model/types'
+import { ampacity, INSTALLATION_METHODS } from '../rules/ampacity'
+import { VOLTAGE_DROP_LIMIT_PERCENT, voltageDropPercent } from '../rules/vde'
+import type { DeviceSpec, Distribution, InstallationMethod, NetworkSystem, Phase } from '../model/types'
 
 interface Props {
   dist: Distribution
@@ -67,6 +69,13 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
   const { device, field, row } = loc
   const node = buildTopology(dist).nodes.get(device.id)
   const feeders = feederOptions(dist, device)
+  const isFinal = device.spec.category === 'ls' || device.spec.category === 'rcbo'
+  const method = device.circuit.installationMethod ?? 'C'
+  const iz =
+    device.circuit.cableCrossSectionMm2 !== undefined
+      ? ampacity(device.circuit.cableCrossSectionMm2, method, phaseCount(device.spec) === 3)
+      : undefined
+  const du = node ? voltageDropPercent(node) : undefined
   const inheritsPhase = node?.parent !== null && node?.parent?.phase !== undefined
   const update = (patch: DevicePatch) =>
     dispatch({ type: 'updateDevice', deviceId: device.id, patch })
@@ -151,6 +160,31 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
           onChange={(e) => update({ circuit: { cableLengthM: toNumber(e.target.value) } })}
         />
       </label>
+      {isFinal && (
+        <label>
+          Verlegeart
+          <select
+            value={method}
+            onChange={(e) => update({ circuit: { installationMethod: e.target.value as InstallationMethod } })}
+          >
+            {INSTALLATION_METHODS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {isFinal && iz !== undefined && (
+        <p className={`calc${(device.spec.ratedCurrentA ?? 0) > iz ? ' bad' : ''}`}>
+          Iz = {iz.toLocaleString('de-DE')} A bei In = {device.spec.ratedCurrentA} A
+        </p>
+      )}
+      {isFinal && du !== undefined && (
+        <p className={`calc${du > VOLTAGE_DROP_LIMIT_PERCENT ? ' bad' : ''}`}>
+          Spannungsfall {du.toLocaleString('de-DE', { maximumFractionDigits: 2 })} % (bei In)
+        </p>
+      )}
       <h3>Kenndaten</h3>
       <dl>
         {specRows(device.spec).map(([k, v]) => (

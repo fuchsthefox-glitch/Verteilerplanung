@@ -1,5 +1,8 @@
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Board } from './components/Board'
+import { CheckView } from './components/CheckView'
+import { checkDistribution } from './rules/vde'
+import type { Severity } from './rules/types'
 import { DeviceLibrary } from './components/DeviceLibrary'
 import type { DragPayload } from './components/drag'
 import { PropertiesPanel } from './components/PropertiesPanel'
@@ -10,12 +13,13 @@ import { findFreeStart } from './model/layout'
 import type { Distribution } from './model/types'
 import { loadDistribution, saveDistribution } from './storage'
 
-type View = 'aufbau' | PlanMode
+type View = 'aufbau' | PlanMode | 'pruefung'
 
 const VIEWS: { id: View; label: string }[] = [
   { id: 'aufbau', label: 'Aufbau' },
   { id: 'einpolig', label: 'Übersicht einpolig' },
   { id: 'allpolig', label: 'Stromlauf allpolig' },
+  { id: 'pruefung', label: 'Prüfung' },
 ]
 
 interface Props {
@@ -31,6 +35,18 @@ export default function App({ initial }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => saveDistribution(dist), [dist])
+
+  const findings = useMemo(() => checkDistribution(dist), [dist])
+  const flags = useMemo(() => {
+    const m = new Map<string, Severity>()
+    for (const f of findings) {
+      if (f.severity === 'info') continue
+      for (const id of f.deviceIds) if (m.get(id) !== 'fehler') m.set(id, f.severity)
+    }
+    return m
+  }, [findings])
+  const errorCount = findings.filter((f) => f.severity === 'fehler').length
+  const warnCount = findings.filter((f) => f.severity === 'warnung').length
 
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(dist, null, 2)], { type: 'application/json' })
@@ -70,6 +86,9 @@ export default function App({ initial }: Props) {
               onClick={() => setView(v.id)}
             >
               {v.label}
+              {v.id === 'pruefung' && errorCount + warnCount > 0 && (
+                <span className={`tab-badge${errorCount ? '' : ' warnung'}`}>{errorCount + warnCount}</span>
+              )}
             </button>
           ))}
         </nav>
@@ -129,7 +148,10 @@ export default function App({ initial }: Props) {
             onSelect={setSelectedId}
             onDragStart={setDrag}
             onDragEnd={() => setDrag(null)}
+            flags={flags}
           />
+        ) : view === 'pruefung' ? (
+          <CheckView dist={dist} findings={findings} onSelect={setSelectedId} />
         ) : (
           <PlanView dist={dist} mode={view} selectedId={selectedId} onSelect={setSelectedId} />
         )}

@@ -1,5 +1,6 @@
 import type { Action } from '../model/distribution'
 import type { Distribution, SlotRef } from '../model/types'
+import type { Severity } from '../rules/types'
 import type { DragPayload } from './drag'
 import { RowView } from './RowView'
 
@@ -11,9 +12,10 @@ interface Props {
   onSelect: (id: string | null) => void
   onDragStart: (p: DragPayload) => void
   onDragEnd: () => void
+  flags?: Map<string, Severity>
 }
 
-export function Board({ dist, drag, selectedId, dispatch, onSelect, onDragStart, onDragEnd }: Props) {
+export function Board({ dist, drag, selectedId, dispatch, onSelect, onDragStart, onDragEnd, flags }: Props) {
   const handleDrop = (target: SlotRef) => {
     if (!drag) return
     if (drag.kind === 'template') dispatch({ type: 'addDevice', template: drag.template, target })
@@ -54,6 +56,7 @@ export function Board({ dist, drag, selectedId, dispatch, onSelect, onDragStart,
                   onDragStart={onDragStart}
                   onDragEnd={onDragEnd}
                   onDrop={handleDrop}
+                  flags={flags}
                   onWidthChange={(widthTE) => dispatch({ type: 'setRowWidth', fieldId: field.id, rowId: row.id, widthTE })}
                 />
                 <button

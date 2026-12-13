@@ -32,6 +32,9 @@ export type SpdClass = 'T1' | 'T2' | 'T1+T2' | 'T3'
 /** Außenleiter. */
 export type Phase = 'L1' | 'L2' | 'L3'
 
+/** Referenz-Verlegeart nach DIN VDE 0298-4 / DIN VDE 0100-520. */
+export type InstallationMethod = 'A1' | 'A2' | 'B1' | 'B2' | 'C' | 'E'
+
 /** Netzsystem nach DIN VDE 0100-100. */
 export type NetworkSystem = 'TN-S' | 'TN-C-S' | 'TT'
 
@@ -67,6 +70,8 @@ export interface Circuit {
   cableType?: string
   cableCrossSectionMm2?: number
   cableLengthM?: number
+  /** Verlegeart, Standard C (direkt auf/in der Wand). */
+  installationMethod?: InstallationMethod
 }
 
 /** Ein im Verteiler gesetztes Gerät. */
