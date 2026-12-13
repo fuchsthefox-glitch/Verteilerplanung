@@ -16,7 +16,22 @@ Normen (DIN VDE 0100 ff., DIN 43880 für das TE-Raster), nicht ein Herstellerkat
   LS werden automatisch dem davorliegenden RCD zugeordnet, einphasige Abgänge reihum auf L1/L2/L3 verteilt;
   beides ist je Gerät änderbar.
 
-VDE-Prüfregeln folgen in einem eigenen Schritt (Schnittstelle: `src/rules/types.ts`).
+- **Mehrere Verteiler pro Projekt** (anlegen, duplizieren, löschen), Projekt als JSON speichern/öffnen
+- **Eigene Geräte** mit generischen Kenndaten anlegen, bearbeiten, löschen; Katalogsuche
+- **Stromkreisliste** je Verteiler, druckbar
+- **VDE-Prüfung** (Plausibilität, ersetzt nicht die Prüfung nach DIN VDE 0100-600):
+  Überlast In ≤ Iz (DIN VDE 0100-430, Iz nach DIN VDE 0298-4 ohne Umrechnungsfaktoren),
+  Spannungsfall ≤ 3 % (DIN VDE 0100-520 / VDE-AR-N 4100), Zusatzschutz RCD ≤ 30 mA (DIN VDE 0100-410),
+  Überspannungsschutz (DIN VDE 0100-443/-534), Schaltvermögen ≥ 6 kA, RCD-Belastung, Leiterzuordnung,
+  Aufteilung auf mehrere RCD (DIN 18015-1), Phasensymmetrie
+
+## Online
+
+Die App wird bei jedem Merge nach `main` per GitHub Actions gebaut, getestet und auf GitHub Pages veröffentlicht:
+https://fuchsthefox-glitch.github.io/Verteilerplanung/
+
+Einmalig nötig: im Repo unter *Settings → Pages → Build and deployment → Source* „GitHub Actions“ wählen.
+Daten bleiben im Browser des Nutzers (localStorage) bzw. in der gespeicherten JSON-Datei.
 
 ## Starten
 
@@ -39,5 +54,6 @@ npm run build    # Produktions-Build nach dist/
 | `src/model/distribution.ts` | Reducer für alle Änderungen am Plan |
 | `src/model/topology.ts` | Elektrische Struktur: Einspeisung, Zuordnung, Phasenlage |
 | `src/schematic/` | Einpoliger und allpoliger Schaltplan (SVG) |
-| `src/rules/` | Schnittstelle für Prüfregeln (VDE) |
+| `src/model/project.ts` | Projekt mit mehreren Verteilern und eigenen Geräten |
+| `src/rules/` | VDE-Prüfregeln und Strombelastbarkeitstabelle |
 | `src/components/` | Oberfläche (Katalog, Verteileransicht, Eigenschaften) |
