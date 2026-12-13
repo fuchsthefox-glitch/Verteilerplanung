@@ -1,7 +1,7 @@
 import { nextDesignation } from './designation'
 import { newId } from './id'
 import { canPlace, findFreeStart, findRow, locateDevice, minRowWidth } from './layout'
-import type { Circuit, DeviceTemplate, Distribution, Field, PlacedDevice, Row, SlotRef } from './types'
+import type { Circuit, DeviceTemplate, Distribution, Field, NetworkSystem, PlacedDevice, Row, SlotRef } from './types'
 
 export const DEFAULT_ROW_WIDTH_TE = 12
 
@@ -30,7 +30,9 @@ export function createDistribution(opts: CreateOptions = {}): Distribution {
   }
 }
 
-export type DevicePatch = Partial<Pick<PlacedDevice, 'designation'>> & { circuit?: Partial<Circuit> }
+export type DevicePatch = Partial<Pick<PlacedDevice, 'designation' | 'feedFromId' | 'phase'>> & {
+  circuit?: Partial<Circuit>
+}
 
 export type Action =
   | { type: 'addDevice'; template: DeviceTemplate; target: SlotRef }
@@ -39,6 +41,7 @@ export type Action =
   | { type: 'removeDevice'; deviceId: string }
   | { type: 'updateDevice'; deviceId: string; patch: DevicePatch }
   | { type: 'rename'; name: string }
+  | { type: 'setNetwork'; network: NetworkSystem }
   | { type: 'addField'; rows?: number }
   | { type: 'removeField'; fieldId: string }
   | { type: 'addRow'; fieldId: string }
@@ -126,6 +129,8 @@ export function reducer(dist: Distribution, action: Action): Distribution {
     }
     case 'rename':
       return { ...dist, name: action.name }
+    case 'setNetwork':
+      return { ...dist, network: action.network }
     case 'addField': {
       const width = dist.fields[0]?.rows[0]?.widthTE ?? DEFAULT_ROW_WIDTH_TE
       const rows = action.rows ?? dist.fields[0]?.rows.length ?? 4

@@ -1,7 +1,10 @@
 import { CATEGORY_LABELS } from '../model/catalog'
 import type { Action, DevicePatch } from '../model/distribution'
 import { locateDevice, totalTE } from '../model/layout'
-import type { DeviceSpec, Distribution } from '../model/types'
+import { buildTopology, feederOptions, phaseCount, PHASES } from '../model/topology'
+import { ampacity, INSTALLATION_METHODS } from '../rules/ampacity'
+import { VOLTAGE_DROP_LIMIT_PERCENT, voltageDropPercent } from '../rules/vde'
+import type { DeviceSpec, Distribution, InstallationMethod, NetworkSystem, Phase } from '../model/types'
 
 interface Props {
   dist: Distribution
@@ -39,6 +42,17 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
           Name
           <input value={dist.name} onChange={(e) => dispatch({ type: 'rename', name: e.target.value })} />
         </label>
+        <label>
+          Netzsystem
+          <select
+            value={dist.network ?? 'TN-S'}
+            onChange={(e) => dispatch({ type: 'setNetwork', network: e.target.value as NetworkSystem })}
+          >
+            <option value="TN-S">TN-S</option>
+            <option value="TN-C-S">TN-C-S</option>
+            <option value="TT">TT</option>
+          </select>
+        </label>
         <dl className="summary">
           <dt>Felder</dt>
           <dd>{dist.fields.length}</dd>
@@ -53,6 +67,16 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
   }
 
   const { device, field, row } = loc
+  const node = buildTopology(dist).nodes.get(device.id)
+  const feeders = feederOptions(dist, device)
+  const isFinal = device.spec.category === 'ls' || device.spec.category === 'rcbo'
+  const method = device.circuit.installationMethod ?? 'C'
+  const iz =
+    device.circuit.cableCrossSectionMm2 !== undefined
+      ? ampacity(device.circuit.cableCrossSectionMm2, method, phaseCount(device.spec) === 3)
+      : undefined
+  const du = node ? voltageDropPercent(node) : undefined
+  const inheritsPhase = node?.parent !== null && node?.parent?.phase !== undefined
   const update = (patch: DevicePatch) =>
     dispatch({ type: 'updateDevice', deviceId: device.id, patch })
 
@@ -72,6 +96,48 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
           value={device.circuit.description}
           placeholder="z. B. Küche Steckdosen"
           onChange={(e) => update({ circuit: { description: e.target.value } })}
+        />
+      </label>
+      {node && device.spec.category !== 'hauptschalter' && (
+        <label>
+          Vorgeschaltet
+          <select
+            value={device.feedFromId ?? ''}
+            onChange={(e) => update({ feedFromId: e.target.value || undefined })}
+          >
+            <option value="">Automatisch ({node.parent?.device.designation || 'Einspeisung'})</option>
+            {feeders.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.designation} {f.spec.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {node && phaseCount(device.spec) === 1 && (
+        <label>
+          Außenleiter
+          <select
+            value={inheritsPhase ? '' : (device.phase ?? '')}
+            disabled={inheritsPhase}
+            title={inheritsPhase ? 'Vorgegeben durch das vorgeschaltete Gerät' : undefined}
+            onChange={(e) => update({ phase: (e.target.value || undefined) as Phase | undefined })}
+          >
+            <option value="">Automatisch ({node.phase})</option>
+            {PHASES.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label>
+        Leitungstyp
+        <input
+          value={device.circuit.cableType ?? ''}
+          placeholder="NYM-J"
+          onChange={(e) => update({ circuit: { cableType: e.target.value || undefined } })}
         />
       </label>
       <label>
@@ -94,6 +160,31 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
           onChange={(e) => update({ circuit: { cableLengthM: toNumber(e.target.value) } })}
         />
       </label>
+      {isFinal && (
+        <label>
+          Verlegeart
+          <select
+            value={method}
+            onChange={(e) => update({ circuit: { installationMethod: e.target.value as InstallationMethod } })}
+          >
+            {INSTALLATION_METHODS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {isFinal && iz !== undefined && (
+        <p className={`calc${(device.spec.ratedCurrentA ?? 0) > iz ? ' bad' : ''}`}>
+          Iz = {iz.toLocaleString('de-DE')} A bei In = {device.spec.ratedCurrentA} A
+        </p>
+      )}
+      {isFinal && du !== undefined && (
+        <p className={`calc${du > VOLTAGE_DROP_LIMIT_PERCENT ? ' bad' : ''}`}>
+          Spannungsfall {du.toLocaleString('de-DE', { maximumFractionDigits: 2 })} % (bei In)
+        </p>
+      )}
       <h3>Kenndaten</h3>
       <dl>
         {specRows(device.spec).map(([k, v]) => (
