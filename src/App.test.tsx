@@ -1,0 +1,42 @@
+import { createEvent, fireEvent, render, screen, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it } from 'vitest'
+import App from './App'
+import { createDistribution } from './model/distribution'
+
+describe('App', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('zeigt Katalog und leeren Verteiler', () => {
+    render(<App initial={createDistribution({ fields: 2, rowsPerField: 3 })} />)
+    expect(screen.getByRole('heading', { name: 'Verteilerplanung' })).toBeInTheDocument()
+    expect(screen.getByText('LS 1-polig B16')).toBeInTheDocument()
+    expect(screen.getByLabelText('Feld 1')).toBeInTheDocument()
+    expect(screen.getByLabelText('Feld 2')).toBeInTheDocument()
+  })
+
+  it('setzt ein Gerät per Drag-and-drop auf eine Reihe', () => {
+    render(<App initial={createDistribution({ fields: 1, rowsPerField: 2 })} />)
+    fireEvent.dragStart(screen.getByText('LS 1-polig B16'))
+    const row = screen.getByTestId('row-0')
+    // jsdom kennt kein DragEvent mit Koordinaten, daher clientX nachträglich setzen
+    for (const create of [createEvent.dragOver, createEvent.drop]) {
+      const event = create(row)
+      Object.defineProperty(event, 'clientX', { value: 40 })
+      fireEvent(row, event)
+    }
+    const placed = within(row).getByRole('button', { name: /-F1/ })
+    expect(placed).toBeInTheDocument()
+    expect(placed.style.left).toBe('36px') // TE 2
+  })
+
+  it('fügt per Doppelklick ein und zeigt Eigenschaften', () => {
+    render(<App initial={createDistribution({ fields: 1, rowsPerField: 1 })} />)
+    fireEvent.doubleClick(screen.getByText('RCD 4-polig 40 A 30 mA Typ A'))
+    fireEvent.click(screen.getByRole('button', { name: /-F1/ }))
+    expect(screen.getByText('30 mA')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Stromkreis / Verbraucher'), { target: { value: 'Küche' } })
+    expect(screen.getByDisplayValue('Küche')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Gerät entfernen' }))
+    expect(screen.queryByRole('button', { name: /-F1/ })).not.toBeInTheDocument()
+  })
+})
