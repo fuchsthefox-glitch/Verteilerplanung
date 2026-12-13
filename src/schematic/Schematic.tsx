@@ -218,67 +218,88 @@ function Connections({ g, p, L }: { g: Geometry; p: Placed; L: Layout }) {
       }
     }
   } else if (!isSpd) {
-    const ctl = node.controller
+    const ctls = node.controllers
     const yC = L.yTerm - 100
-    for (const c of conds) {
-      const x = slotX(g, left, c)
-      if (ctl && c !== 'N') {
-        out.push(<line key={`x${c}`} x1={x} y1={y0 + 100} x2={x} y2={yC} />, <Contact key={`k${c}`} x={x} y0={yC} mark="none" />)
-      } else {
+    const outputs = Math.max(1, ctls.length)
+    const lefts = Array.from({ length: outputs }, (_, i) => left + i * g.colW)
+    const busY = (c: Conductor) => yC - 26 + (g.mode === 'einpolig' ? 0 : busOffset(g, c) * 0.6)
+
+    if (ctls.length === 0) {
+      for (const c of conds) {
+        const x = slotX(g, left, c)
         out.push(<line key={`x${c}`} x1={x} y1={y0 + 100} x2={x} y2={L.yTerm} />)
       }
-      out.push(<circle key={`t${c}`} cx={x} cy={L.yTerm} r={2.2} fill="#fff" />)
-    }
-    if (ctl) {
-      const phases = conds.filter((c) => c !== 'N').map((c) => slotX(g, left, c))
-      const ax = attachX(g, left)
-      if (phases.length > 1) {
-        out.push(<line key="klink" x1={Math.min(...phases) - 5} y1={yC + 38} x2={Math.max(...phases) - 5} y2={yC + 38} strokeDasharray="3 2" />)
-      }
-      out.push(
-        <text key="kbmk" x={ax - 2} y={yC + 34} fontWeight={700} stroke="none">
-          {ctl.device.designation}
-        </text>,
-        <text key="kch" x={ax - 2} y={yC + 46} stroke="none">
-          Kanal {ctl.channel}
-        </text>,
-      )
-    }
-    if (g.mode === 'einpolig') {
-      out.push(<Strokes key="s" x={slotX(g, left, 'L1')} y={y0 + 112} count={strokeCount} />)
     } else {
-      const pe = slotX(g, left, 'PE')
-      out.push(
-        <line key="pe" x1={pe} y1={L.yTerm} x2={pe} y2={L.yPE} />,
-        <circle key="pet" cx={pe} cy={L.yTerm} r={2.2} fill="#fff" />,
-        <circle key="ped" cx={pe} cy={L.yPE} r={2} fill={INK} />,
-      )
+      // Verteilung vom LS auf die Aktorkanäle
+      for (const c of conds) {
+        const x0 = slotX(g, left, c)
+        const by = busY(c)
+        out.push(<line key={`x${c}`} x1={x0} y1={y0 + 100} x2={x0} y2={by} />)
+        if (outputs > 1) out.push(<line key={`b${c}`} x1={x0} y1={by} x2={slotX(g, lefts[outputs - 1], c)} y2={by} />)
+        lefts.forEach((l, i) => {
+          const x = slotX(g, l, c)
+          if (c !== 'N') {
+            out.push(<line key={`o${c}${i}`} x1={x} y1={by} x2={x} y2={yC} />, <Contact key={`k${c}${i}`} x={x} y0={yC} mark="none" />)
+          } else {
+            out.push(<line key={`o${c}${i}`} x1={x} y1={by} x2={x} y2={L.yTerm} />)
+          }
+          if (outputs > 1 && (i < outputs - 1 || i === 0)) out.push(<circle key={`j${c}${i}`} cx={x} cy={by} r={2} fill={INK} />)
+        })
+      }
+      ctls.forEach((ctl, i) => {
+        const phases = conds.filter((c) => c !== 'N').map((c) => slotX(g, lefts[i], c))
+        const ax = attachX(g, lefts[i])
+        if (phases.length > 1) {
+          out.push(<line key={`kl${i}`} x1={Math.min(...phases) - 5} y1={yC + 38} x2={Math.max(...phases) - 5} y2={yC + 38} strokeDasharray="3 2" />)
+        }
+        out.push(
+          <text key={`kb${i}`} x={ax - 2} y={yC + 34} fontWeight={700} stroke="none">
+            {ctl.device.designation}
+          </text>,
+          <text key={`kc${i}`} x={ax - 2} y={yC + 46} stroke="none">
+            Kanal {ctl.channel}
+          </text>,
+        )
+      })
     }
-    const tx = g.mode === 'einpolig' ? left + 32 : left + 72
-    const desc = node.device.circuit.description.trim() || '–'
-    const lines = [
-      { text: desc.length > 34 ? `${desc.slice(0, 33)}…` : desc, bold: true },
-      { text: cableLabel(node), bold: false },
-      {
-        text: `${node.device.designation}  ${phaseCount(node.device.spec) === 3 ? '3/N/PE' : `${node.phase}/N/PE`}${node.controller ? `  über ${node.controller.device.designation}/${node.controller.channel}` : ''}`,
-        bold: false,
-      },
-    ]
-    lines.forEach((l, i) => {
-      const x = tx + i * 13
-      out.push(
-        <text
-          key={`txt${i}`}
-          x={x}
-          y={L.yTerm + 8}
-          transform={`rotate(-90 ${x} ${L.yTerm + 8})`}
-          textAnchor="end"
-          fontWeight={l.bold ? 700 : 400}
-          stroke="none"
-        >
-          {l.text}
-        </text>,
-      )
+    if (g.mode === 'einpolig') out.push(<Strokes key="s" x={slotX(g, left, 'L1')} y={y0 + 112} count={strokeCount} />)
+
+    lefts.forEach((l, i) => {
+      for (const c of conds) out.push(<circle key={`t${c}${i}`} cx={slotX(g, l, c)} cy={L.yTerm} r={2.2} fill="#fff" />)
+      if (g.mode === 'allpolig') {
+        const pe = slotX(g, l, 'PE')
+        out.push(
+          <line key={`pe${i}`} x1={pe} y1={L.yTerm} x2={pe} y2={L.yPE} />,
+          <circle key={`pet${i}`} cx={pe} cy={L.yTerm} r={2.2} fill="#fff" />,
+          <circle key={`ped${i}`} cx={pe} cy={L.yPE} r={2} fill={INK} />,
+        )
+      }
+      const ctl = ctls[i]
+      const tx = g.mode === 'einpolig' ? l + 32 : l + 72
+      const desc = (ctl?.description || node.device.circuit.description).trim() || '–'
+      const conductorsText = phaseCount(node.device.spec) === 3 ? '3/N/PE' : `${node.phase}/N/PE`
+      const bmk = outputs > 1 ? `${node.device.designation}.${i + 1}` : node.device.designation
+      const lines = [
+        { text: desc.length > 34 ? `${desc.slice(0, 33)}…` : desc, bold: true },
+        { text: cableLabel(node), bold: false },
+        { text: `${bmk}  ${conductorsText}${ctl ? `  über ${ctl.device.designation}/${ctl.channel}` : ''}`, bold: false },
+      ]
+      lines.forEach((ln, k) => {
+        const x = tx + k * 13
+        out.push(
+          <text
+            key={`txt${i}-${k}`}
+            x={x}
+            y={L.yTerm + 8}
+            transform={`rotate(-90 ${x} ${L.yTerm + 8})`}
+            textAnchor="end"
+            fontWeight={ln.bold ? 700 : 400}
+            stroke="none"
+          >
+            {ln.text}
+          </text>,
+        )
+      })
     })
   }
   return <>{out}</>

@@ -116,12 +116,12 @@ export function reducer(dist: Distribution, action: Action): Distribution {
       if (!locateDevice(dist, action.deviceId)) return dist
       // Verknüpfungen auf das entfernte Gerät lösen
       return mapRows(remove(dist, action.deviceId), (row) =>
-        row.devices.some((d) => d.controlledBy?.deviceId === action.deviceId || d.feedFromId === action.deviceId)
+        row.devices.some((d) => d.controlledBy?.some((c) => c.deviceId === action.deviceId) || d.feedFromId === action.deviceId)
           ? {
               ...row,
               devices: row.devices.map((d) => ({
                 ...d,
-                controlledBy: d.controlledBy?.deviceId === action.deviceId ? undefined : d.controlledBy,
+                controlledBy: d.controlledBy?.filter((c) => c.deviceId !== action.deviceId),
                 feedFromId: d.feedFromId === action.deviceId ? undefined : d.feedFromId,
               })),
             }

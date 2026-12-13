@@ -20,7 +20,7 @@ Normen (DIN VDE 0100 ff., DIN 43880 für das TE-Raster), nicht ein Herstellerkat
 - **Eigene Geräte** mit generischen Kenndaten anlegen, bearbeiten, löschen; Katalogsuche
 - **Stromkreisliste** je Verteiler, druckbar
 - **KNX** (offener Standard): Spannungsversorgung, Schalt-/Jalousie-/Dimm-/Heizungsaktoren, Binäreingang, Schnittstellen; Prüfung des Busstroms
-- **Aktorkanäle mit Stromkreisen verknüpfen** („geschaltet über -K1 Kanal 3“), Anzeige im Plan, in der Stromkreisliste und als Kanalübersicht am Aktor; Prüfung auf Doppelbelegung und zu schwache Kanäle
+- **Aktorkanäle mit Stromkreisen verknüpfen**: ein Stromkreis kann mehrere Kanäle versorgen (je Kanal eigener Verbraucher und Abgang im Plan), Anzeige im Plan, in der Stromkreisliste und als Kanalübersicht am Aktor; Prüfung auf Doppelbelegung und zu schwache Kanäle
 - **Smart-Home-Steuerung** neutral (Zentrale, Erweiterungen) und optionaler, abschaltbarer **Herstellerkatalog Loxone** (Maße nach Datenblatt)
 - **VDE-Prüfung** (Plausibilität, ersetzt nicht die Prüfung nach DIN VDE 0100-600):
   Überlast In ≤ Iz (DIN VDE 0100-430, Iz nach DIN VDE 0298-4 ohne Umrechnungsfaktoren),

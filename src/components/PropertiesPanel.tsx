@@ -4,7 +4,7 @@ import { allDevices, locateDevice, totalTE } from '../model/layout'
 import { actuatorOptions, buildTopology, feederOptions, isActuator, phaseCount, PHASES } from '../model/topology'
 import { ampacity, INSTALLATION_METHODS } from '../rules/ampacity'
 import { VOLTAGE_DROP_LIMIT_PERCENT, voltageDropPercent } from '../rules/vde'
-import type { DeviceSpec, Distribution, InstallationMethod, NetworkSystem, Phase } from '../model/types'
+import type { ControlRef, DeviceSpec, Distribution, InstallationMethod, NetworkSystem, Phase } from '../model/types'
 
 interface Props {
   dist: Distribution
@@ -84,10 +84,26 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
   const topo = buildTopology(dist)
   const canBeControlled = !!node && node.children.length === 0 && ['ls', 'rcbo', 'schuetz'].includes(device.spec.category)
   const actuators = actuatorOptions(dist)
-  const ctl = device.controlledBy
-  const ctlActuator = ctl ? actuators.find((a) => a.id === ctl.deviceId) : undefined
-  const channelUser = (actId: string, ch: number) =>
-    allDevices(dist).find((d) => d.id !== device.id && d.controlledBy?.deviceId === actId && d.controlledBy.channel === ch)
+  const refs = device.controlledBy ?? []
+  /** Wer belegt Kanal ch des Aktors schon (anderer Stromkreis oder andere Zeile dieses Stromkreises)? */
+  const channelUser = (actId: string, ch: number, ownIndex: number): string | undefined => {
+    const other = allDevices(dist).find(
+      (d) => d.id !== device.id && d.controlledBy?.some((c) => c.deviceId === actId && c.channel === ch),
+    )
+    if (other) return other.designation
+    return refs.some((c, i) => i !== ownIndex && c.deviceId === actId && c.channel === ch) ? 'hier' : undefined
+  }
+  const firstFree = (actId: string): number => {
+    const act = actuators.find((a) => a.id === actId)
+    const n = act?.spec.channels ?? 1
+    return Array.from({ length: n }, (_, i) => i + 1).find((c) => !channelUser(actId, c, -1)) ?? 1
+  }
+  const setRef = (i: number, patch: Partial<ControlRef>) =>
+    update({ controlledBy: refs.map((r, j) => (j === i ? { ...r, ...patch } : r)) })
+  const addRef = () => {
+    const actId = refs[refs.length - 1]?.deviceId ?? actuators[0].id
+    update({ controlledBy: [...refs, { deviceId: actId, channel: firstFree(actId) }] })
+  }
   const inheritsPhase = node?.parent !== null && node?.parent?.phase !== undefined
   const update = (patch: DevicePatch) =>
     dispatch({ type: 'updateDevice', deviceId: device.id, patch })
@@ -127,46 +143,55 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
         </label>
       )}
       {canBeControlled && actuators.length > 0 && (
-        <div className="form-grid">
-          <label>
-            Geschaltet über
-            <select
-              value={ctl?.deviceId ?? ''}
-              onChange={(e) => {
-                const id = e.target.value
-                if (!id) return update({ controlledBy: undefined })
-                const act = actuators.find((a) => a.id === id)!
-                const free = Array.from({ length: act.spec.channels ?? 0 }, (_, i) => i + 1).find((c) => !channelUser(id, c))
-                update({ controlledBy: { deviceId: id, channel: free ?? 1 } })
-              }}
-            >
-              <option value="">– direkt –</option>
-              {actuators.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.designation} {a.spec.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {ctlActuator && (
-            <label>
-              Kanal
-              <select
-                value={ctl!.channel}
-                onChange={(e) => update({ controlledBy: { deviceId: ctlActuator.id, channel: Number(e.target.value) } })}
-              >
-                {Array.from({ length: ctlActuator.spec.channels ?? 0 }, (_, i) => i + 1).map((c) => {
-                  const used = channelUser(ctlActuator.id, c)
-                  return (
-                    <option key={c} value={c}>
-                      {c}
-                      {used ? ` (belegt: ${used.designation})` : ''}
+        <div className="control-refs">
+          <span className="field-label">Geschaltet über</span>
+          {refs.length === 0 && <p className="hint">Direkt, ohne Aktor.</p>}
+          {refs.map((r, i) => {
+            const act = actuators.find((a) => a.id === r.deviceId)
+            return (
+              <div key={i} className="control-ref">
+                <select
+                  aria-label={`Aktor ${i + 1}`}
+                  value={r.deviceId}
+                  onChange={(e) => setRef(i, { deviceId: e.target.value, channel: firstFree(e.target.value) })}
+                >
+                  {actuators.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.designation} {a.spec.label}
                     </option>
-                  )
-                })}
-              </select>
-            </label>
-          )}
+                  ))}
+                </select>
+                <select aria-label={`Kanal ${i + 1}`} value={r.channel} onChange={(e) => setRef(i, { channel: Number(e.target.value) })}>
+                  {Array.from({ length: act?.spec.channels ?? 0 }, (_, k) => k + 1).map((c) => {
+                    const used = channelUser(r.deviceId, c, i)
+                    return (
+                      <option key={c} value={c}>
+                        K{c}
+                        {used ? ` (belegt: ${used})` : ''}
+                      </option>
+                    )
+                  })}
+                </select>
+                <button
+                  type="button"
+                  className="icon"
+                  aria-label={`Kanal ${i + 1} entfernen`}
+                  onClick={() => update({ controlledBy: refs.filter((_, j) => j !== i) })}
+                >
+                  ×
+                </button>
+                <input
+                  aria-label={`Verbraucher an Kanal ${i + 1}`}
+                  placeholder="Verbraucher, z. B. Licht Küche"
+                  value={r.description ?? ''}
+                  onChange={(e) => setRef(i, { description: e.target.value || undefined })}
+                />
+              </div>
+            )
+          })}
+          <button type="button" className="add-ref" onClick={addRef}>
+            + Aktorkanal
+          </button>
         </div>
       )}
       {isActuator(device) && (
@@ -175,14 +200,18 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
           <table className="channels">
             <tbody>
               {Array.from({ length: device.spec.channels ?? 0 }, (_, i) => i + 1).map((c) => {
-                const users = [...topo.nodes.values()].filter((n) => n.controller?.device.id === device.id && n.controller.channel === c)
+                const users = [...topo.nodes.values()].flatMap((n) =>
+                  n.controllers
+                    .filter((k) => k.device.id === device.id && k.channel === c)
+                    .map((k) => ({ device: n.device, text: k.description || n.device.circuit.description })),
+                )
                 return (
                   <tr key={c}>
                     <td>K{c}</td>
                     <td>
                       {users.length === 0
                         ? <span className="hint">frei</span>
-                        : users.map((u) => `${u.device.designation}${u.device.circuit.description ? ` ${u.device.circuit.description}` : ''}`).join(', ')}
+                        : users.map((u) => `${u.device.designation}${u.text ? ` ${u.text}` : ''}`).join(', ')}
                     </td>
                   </tr>
                 )
