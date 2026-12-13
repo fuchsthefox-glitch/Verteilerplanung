@@ -24,6 +24,11 @@ function specRows(spec: DeviceSpec): [string, string][] {
     ['Differenzstrom IΔn', spec.residualCurrentMA !== undefined ? `${spec.residualCurrentMA} mA` : undefined],
     ['RCD-Typ', spec.rcdType],
     ['SPD-Typ', spec.spdClass],
+    ['Kanäle', spec.channels !== undefined ? String(spec.channels) : undefined],
+    ['Schaltstrom je Kanal', spec.channelCurrentA !== undefined ? `${spec.channelCurrentA} A` : undefined],
+    ['Busstromaufnahme', spec.busLoadMA !== undefined ? `${spec.busLoadMA} mA` : undefined],
+    ['Busstrom Ausgang', spec.busSupplyMA !== undefined ? `${spec.busSupplyMA} mA` : undefined],
+    ['Hersteller', spec.vendor],
   ]
   return rows.filter((r): r is [string, string] => r[1] !== undefined)
 }
@@ -132,6 +137,8 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
           </select>
         </label>
       )}
+      {node && (
+        <>
       <label>
         Leitungstyp
         <input
@@ -160,6 +167,8 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
           onChange={(e) => update({ circuit: { cableLengthM: toNumber(e.target.value) } })}
         />
       </label>
+        </>
+      )}
       {isFinal && (
         <label>
           Verlegeart

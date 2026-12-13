@@ -9,6 +9,8 @@ export const CATEGORY_LABELS: Record<DeviceCategory, string> = {
   schuetz: 'Schütze / Relais',
   klemme: 'Klemmen',
   leerfeld: 'Leerfelder',
+  knx: 'KNX (Bussystem)',
+  smarthome: 'Smart-Home-Steuerung',
 }
 
 /** Kennbuchstabe für das Betriebsmittelkennzeichen (DIN EN IEC 81346-2). */
@@ -21,6 +23,8 @@ export const DESIGNATION_PREFIX: Record<DeviceCategory, string> = {
   schuetz: 'Q',
   klemme: 'X',
   leerfeld: '',
+  knx: 'K',
+  smarthome: 'K',
 }
 
 /** Generischer, herstellerneutraler Gerätekatalog. */
@@ -54,10 +58,54 @@ export const CATALOG: DeviceTemplate[] = [
 
   { id: 'blank-1', category: 'leerfeld', label: 'Leerfeld 1 TE', widthTE: 1 },
   { id: 'blank-2', category: 'leerfeld', label: 'Leerfeld 2 TE', widthTE: 2 },
+
+  // KNX: offener Standard (ISO/IEC 14543-3), typische Baubreiten und Busstromaufnahmen
+  { id: 'knx-ps-640', category: 'knx', label: 'KNX-Spannungsversorgung 640 mA', widthTE: 4, busSupplyMA: 640, designationPrefix: 'G' },
+  { id: 'knx-ps-320', category: 'knx', label: 'KNX-Spannungsversorgung 320 mA', widthTE: 4, busSupplyMA: 320, designationPrefix: 'G' },
+  { id: 'knx-ip', category: 'knx', label: 'KNX-IP-Schnittstelle', widthTE: 2, busLoadMA: 10 },
+  { id: 'knx-lk', category: 'knx', label: 'KNX-Linien-/Bereichskoppler', widthTE: 2, busLoadMA: 10 },
+  { id: 'knx-sa-4', category: 'knx', label: 'KNX-Schaltaktor 4-fach 16 A', widthTE: 4, channels: 4, channelCurrentA: 16, busLoadMA: 10 },
+  { id: 'knx-sa-8', category: 'knx', label: 'KNX-Schaltaktor 8-fach 16 A', widthTE: 8, channels: 8, channelCurrentA: 16, busLoadMA: 10 },
+  { id: 'knx-sa-12', category: 'knx', label: 'KNX-Schaltaktor 12-fach 16 A', widthTE: 12, channels: 12, channelCurrentA: 16, busLoadMA: 12 },
+  { id: 'knx-ja-4', category: 'knx', label: 'KNX-Jalousieaktor 4-fach 230 V', widthTE: 4, channels: 4, channelCurrentA: 6, busLoadMA: 10 },
+  { id: 'knx-ja-8', category: 'knx', label: 'KNX-Jalousieaktor 8-fach 230 V', widthTE: 8, channels: 8, channelCurrentA: 6, busLoadMA: 10 },
+  { id: 'knx-da-4', category: 'knx', label: 'KNX-Universal-Dimmaktor 4-fach', widthTE: 8, channels: 4, busLoadMA: 10 },
+  { id: 'knx-hz-6', category: 'knx', label: 'KNX-Heizungsaktor 6-fach 230 V', widthTE: 4, channels: 6, busLoadMA: 10 },
+  { id: 'knx-be-8', category: 'knx', label: 'KNX-Binäreingang 8-fach 230 V', widthTE: 4, channels: 8, busLoadMA: 10 },
+  { id: 'knx-dali', category: 'knx', label: 'KNX-DALI-Gateway 2 Ausgänge', widthTE: 4, channels: 2, busLoadMA: 10 },
+  { id: 'knx-logik', category: 'knx', label: 'KNX-Logik-/Visualisierungsserver', widthTE: 4, busLoadMA: 10 },
+
+  // Herstellerneutrale Smart-Home-Steuerung
+  { id: 'sh-zentrale', category: 'smarthome', label: 'Smart-Home-Zentrale', widthTE: 9 },
+  { id: 'sh-relais-8', category: 'smarthome', label: 'Relais-Erweiterung 8-fach 16 A', widthTE: 4, channels: 8, channelCurrentA: 16 },
+  { id: 'sh-dimmer-4', category: 'smarthome', label: 'Dimmer-Erweiterung 4-fach', widthTE: 4, channels: 4 },
+  { id: 'sh-di-8', category: 'smarthome', label: 'Digitaleingang-Erweiterung 8-fach', widthTE: 2, channels: 8 },
+  { id: 'sh-ai-4', category: 'smarthome', label: 'Analogeingang-Erweiterung 4-fach', widthTE: 2, channels: 4 },
+  { id: 'sh-gw', category: 'smarthome', label: 'Bus-/Funk-Gateway', widthTE: 2 },
+  { id: 'sh-nt-24', category: 'smarthome', label: 'Netzteil 24 V DC 2,5 A', widthTE: 4, designationPrefix: 'G' },
+]
+
+/**
+ * Optionale Herstellerkataloge, getrennt vom neutralen Katalog und einzeln abschaltbar.
+ * Maße und Kenndaten nach den Datenblättern der Hersteller (Stand 12/2026).
+ */
+export const VENDOR_CATALOGS: { vendor: string; devices: DeviceTemplate[] }[] = [
+  {
+    vendor: 'Loxone',
+    devices: [
+      { id: 'lox-miniserver', vendor: 'Loxone', category: 'smarthome', label: 'Loxone Miniserver', widthTE: 9, channels: 8, channelCurrentA: 10 },
+      { id: 'lox-miniserver-compact', vendor: 'Loxone', category: 'smarthome', label: 'Loxone Miniserver Compact', widthTE: 6, channels: 2, channelCurrentA: 16 },
+      { id: 'lox-relay-ext', vendor: 'Loxone', category: 'smarthome', label: 'Loxone Relay Extension (14 Relais)', widthTE: 9, channels: 14, channelCurrentA: 16 },
+      { id: 'lox-dimmer-ext', vendor: 'Loxone', category: 'smarthome', label: 'Loxone Dimmer Extension (4 Kanäle)', widthTE: 9, channels: 4 },
+      { id: 'lox-tree-ext', vendor: 'Loxone', category: 'smarthome', label: 'Loxone Tree Extension', widthTE: 2, channels: 2 },
+      { id: 'lox-di-ext', vendor: 'Loxone', category: 'smarthome', label: 'Loxone DI Extension (20 Eingänge)', widthTE: 2, channels: 20 },
+      { id: 'lox-ai-ext', vendor: 'Loxone', category: 'smarthome', label: 'Loxone AI Extension (8 Eingänge)', widthTE: 2, channels: 8 },
+    ],
+  },
 ]
 
 export function findTemplate(id: string): DeviceTemplate | undefined {
-  return CATALOG.find((t) => t.id === id)
+  return CATALOG.find((t) => t.id === id) ?? VENDOR_CATALOGS.flatMap((c) => c.devices).find((t) => t.id === id)
 }
 
 /** Kurzbeschriftung für die Gerätefront, z. B. "B16" oder "40A/30mA A". */
@@ -79,5 +127,10 @@ export function shortLabel(spec: DeviceSpec): string {
       return 'Klemme'
     case 'leerfeld':
       return ''
+    case 'knx':
+    case 'smarthome':
+      if (spec.busSupplyMA) return `${spec.busSupplyMA} mA`
+      if (spec.channels) return `${spec.channels}-fach${spec.channelCurrentA ? ` ${spec.channelCurrentA}A` : ''}`
+      return spec.category === 'knx' ? 'KNX' : ''
   }
 }

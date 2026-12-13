@@ -16,6 +16,8 @@ export type DeviceCategory =
   | 'schuetz'
   | 'klemme'
   | 'leerfeld'
+  | 'knx'
+  | 'smarthome'
 
 /** Polzahl, wie sie auf dem Gerät steht (N = mitgeschalteter Neutralleiter). */
 export type PoleConfig = '1' | '1+N' | '2' | '3' | '3+N' | '4'
@@ -53,6 +55,18 @@ export interface DeviceSpec {
   residualCurrentMA?: number
   rcdType?: RcdType
   spdClass?: SpdClass
+  /** Anzahl Kanäle (Aktoren, Eingänge, Erweiterungen). */
+  channels?: number
+  /** Schaltstrom je Kanal in A. */
+  channelCurrentA?: number
+  /** Stromaufnahme aus dem KNX-Bus in mA. */
+  busLoadMA?: number
+  /** Ausgangsstrom einer KNX-Spannungsversorgung in mA. */
+  busSupplyMA?: number
+  /** Abweichender Kennbuchstabe für das BMK, z. B. "G" für Spannungsversorgungen. */
+  designationPrefix?: string
+  /** Hersteller, nur bei Einträgen aus Herstellerkatalogen. */
+  vendor?: string
 }
 
 /** Eintrag im Gerätekatalog. */

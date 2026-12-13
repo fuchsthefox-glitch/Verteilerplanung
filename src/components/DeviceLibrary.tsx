@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CATALOG, CATEGORY_LABELS } from '../model/catalog'
+import { CATALOG, CATEGORY_LABELS, VENDOR_CATALOGS } from '../model/catalog'
 import type { CustomDeviceInput } from '../model/project'
 import type { DeviceCategory, DeviceTemplate } from '../model/types'
 import { CustomDeviceForm } from './CustomDeviceForm'
@@ -7,6 +7,8 @@ import type { DragPayload } from './drag'
 
 interface Props {
   customDevices: DeviceTemplate[]
+  hiddenVendors: string[]
+  onToggleVendor: (vendor: string) => void
   onDragStart: (payload: DragPayload) => void
   onDragEnd: () => void
   onQuickAdd: (template: DeviceTemplate) => void
@@ -17,7 +19,7 @@ interface Props {
 
 const categories = Object.keys(CATEGORY_LABELS) as DeviceCategory[]
 
-export function DeviceLibrary({ customDevices, onDragStart, onDragEnd, onQuickAdd, onAddCustom, onUpdateCustom, onRemoveCustom }: Props) {
+export function DeviceLibrary({ customDevices, hiddenVendors, onToggleVendor, onDragStart, onDragEnd, onQuickAdd, onAddCustom, onUpdateCustom, onRemoveCustom }: Props) {
   const [editing, setEditing] = useState<DeviceTemplate | 'new' | null>(null)
   const [filter, setFilter] = useState('')
 
@@ -78,6 +80,21 @@ export function DeviceLibrary({ customDevices, onDragStart, onDragEnd, onQuickAd
           <ul>{customDevices.filter(match).map((t) => item(t, true))}</ul>
         </section>
       )}
+      {VENDOR_CATALOGS.map(({ vendor, devices }) => {
+        const shown = !hiddenVendors.includes(vendor)
+        const list = devices.filter(match)
+        return (
+          <section key={vendor} className="vendor">
+            <h3>
+              <label className="vendor-toggle">
+                <input type="checkbox" checked={shown} onChange={() => onToggleVendor(vendor)} />
+                Herstellerkatalog {vendor}
+              </label>
+            </h3>
+            {shown && list.length > 0 && <ul>{list.map((t) => item(t, false))}</ul>}
+          </section>
+        )
+      })}
       {categories.map((cat) => {
         const list = CATALOG.filter((t) => t.category === cat && match(t))
         if (list.length === 0) return null

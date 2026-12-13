@@ -21,7 +21,8 @@ export function CustomDeviceForm({ initial, onSave, onCancel }: Props) {
   const [d, setD] = useState<CustomDeviceInput>(initial ?? EMPTY)
   const set = (patch: Partial<CustomDeviceInput>) => setD((x) => ({ ...x, ...patch }))
   const c = d.category
-  const hasPoles = c !== 'klemme' && c !== 'leerfeld'
+  const isBus = c === 'knx' || c === 'smarthome'
+  const hasPoles = c !== 'klemme' && c !== 'leerfeld' && !isBus
   const hasCurrent = hasPoles && c !== 'uess'
   const hasTrip = c === 'ls' || c === 'rcbo'
   const hasRcd = c === 'rcd' || c === 'rcbo'
@@ -41,6 +42,15 @@ export function CustomDeviceForm({ initial, onSave, onCancel }: Props) {
       clean.rcdType = d.rcdType ?? 'A'
     }
     if (c === 'uess') clean.spdClass = d.spdClass ?? 'T2'
+    if (isBus) {
+      if (d.channels !== undefined) clean.channels = d.channels
+      if (d.channelCurrentA !== undefined) clean.channelCurrentA = d.channelCurrentA
+      if (c === 'knx' && d.busLoadMA !== undefined) clean.busLoadMA = d.busLoadMA
+      if (c === 'knx' && d.busSupplyMA !== undefined) {
+        clean.busSupplyMA = d.busSupplyMA
+        clean.designationPrefix = 'G'
+      }
+    }
     onSave(clean)
   }
 
@@ -117,6 +127,30 @@ export function CustomDeviceForm({ initial, onSave, onCancel }: Props) {
                   <option key={v}>{v}</option>
                 ))}
               </select>
+            </label>
+          </>
+        )}
+        {isBus && (
+          <>
+            <label>
+              Kanäle
+              <input type="number" min={0} step={1} value={d.channels ?? ''} onChange={(e) => set({ channels: num(e.target.value) })} />
+            </label>
+            <label>
+              A je Kanal
+              <input type="number" min={0} step="any" value={d.channelCurrentA ?? ''} onChange={(e) => set({ channelCurrentA: num(e.target.value) })} />
+            </label>
+          </>
+        )}
+        {c === 'knx' && (
+          <>
+            <label>
+              Busstrom (mA)
+              <input type="number" min={0} step="any" value={d.busLoadMA ?? ''} onChange={(e) => set({ busLoadMA: num(e.target.value) })} />
+            </label>
+            <label title="Nur bei Spannungsversorgungen">
+              Versorgung (mA)
+              <input type="number" min={0} step="any" value={d.busSupplyMA ?? ''} onChange={(e) => set({ busSupplyMA: num(e.target.value) })} />
             </label>
           </>
         )}

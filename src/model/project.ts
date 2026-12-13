@@ -10,6 +10,8 @@ export interface Project {
   distributions: Distribution[]
   activeId: string
   customDevices: DeviceTemplate[]
+  /** Ausgeblendete Herstellerkataloge, z. B. ["Loxone"]. */
+  hiddenVendors?: string[]
 }
 
 export type CustomDeviceInput = Omit<DeviceTemplate, 'id'>
@@ -24,6 +26,7 @@ export type ProjectAction =
   | { type: 'addCustomDevice'; device: CustomDeviceInput }
   | { type: 'updateCustomDevice'; device: DeviceTemplate }
   | { type: 'removeCustomDevice'; id: string }
+  | { type: 'toggleVendor'; vendor: string }
   | { type: 'load'; project: Project }
 
 export function createProject(name = 'Neues Projekt'): Project {
@@ -103,6 +106,12 @@ export function projectReducer(p: Project, action: ProjectAction): Project {
       }
     case 'removeCustomDevice':
       return { ...p, customDevices: p.customDevices.filter((t) => t.id !== action.id) }
+    case 'toggleVendor': {
+      const hidden = new Set(p.hiddenVendors ?? [])
+      if (hidden.has(action.vendor)) hidden.delete(action.vendor)
+      else hidden.add(action.vendor)
+      return { ...p, hiddenVendors: [...hidden] }
+    }
     case 'load':
       return action.project
   }

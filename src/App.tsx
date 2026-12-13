@@ -180,6 +180,8 @@ export default function App({ initial }: Props) {
         {view === 'aufbau' && (
           <DeviceLibrary
             customDevices={project.customDevices}
+            hiddenVendors={project.hiddenVendors ?? []}
+            onToggleVendor={(vendor) => pdispatch({ type: 'toggleVendor', vendor })}
             onDragStart={setDrag}
             onDragEnd={() => setDrag(null)}
             onQuickAdd={(template) => {

@@ -63,7 +63,7 @@ function instantiate(dist: Distribution, template: DeviceTemplate, startTE: numb
     templateId,
     spec,
     startTE,
-    designation: nextDesignation(dist, template.category),
+    designation: nextDesignation(dist, template),
     circuit: { description: '' },
   }
 }

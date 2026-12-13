@@ -206,6 +206,32 @@ export const phasenSymmetrie: Rule = {
   },
 }
 
+export const knxBusstrom: Rule = {
+  id: 'knx-busstrom',
+  normReference: 'KNX-Spezifikation (ISO/IEC 14543-3)',
+  title: 'KNX-Busstrom ausreichend',
+  check: (d) => {
+    const knx = allDevices(d).filter((x) => x.spec.category === 'knx')
+    if (knx.length === 0) return []
+    const supply = knx.reduce((s, x) => s + (x.spec.busSupplyMA ?? 0), 0)
+    const load = knx.reduce((s, x) => s + (x.spec.busLoadMA ?? 0), 0)
+    if (supply === 0) {
+      return [f('knx-busstrom', 'fehler', 'KNX-Geräte ohne KNX-Spannungsversorgung im Verteiler.', knx.map((x) => x.id))]
+    }
+    if (load > supply * 0.8) {
+      return [
+        f(
+          'knx-busstrom',
+          load > supply ? 'fehler' : 'warnung',
+          `KNX-Busstrom der Geräte im Verteiler ${load} mA bei ${supply} mA Versorgung. Reserve für Busteilnehmer im Feld (Taster, Sensoren) einplanen.`,
+          knx.filter((x) => x.spec.busSupplyMA).map((x) => x.id),
+        ),
+      ]
+    }
+    return []
+  },
+}
+
 export const VDE_RULES: Rule[] = [
   leitungsschutz,
   spannungsfall,
@@ -216,6 +242,7 @@ export const VDE_RULES: Rule[] = [
   leiterzuordnung,
   rcdAufteilung,
   phasenSymmetrie,
+  knxBusstrom,
 ]
 
 export function checkDistribution(dist: Distribution): Finding[] {

@@ -19,6 +19,8 @@ Normen (DIN VDE 0100 ff., DIN 43880 für das TE-Raster), nicht ein Herstellerkat
 - **Mehrere Verteiler pro Projekt** (anlegen, duplizieren, löschen), Projekt als JSON speichern/öffnen
 - **Eigene Geräte** mit generischen Kenndaten anlegen, bearbeiten, löschen; Katalogsuche
 - **Stromkreisliste** je Verteiler, druckbar
+- **KNX** (offener Standard): Spannungsversorgung, Schalt-/Jalousie-/Dimm-/Heizungsaktoren, Binäreingang, Schnittstellen; Prüfung des Busstroms
+- **Smart-Home-Steuerung** neutral (Zentrale, Erweiterungen) und optionaler, abschaltbarer **Herstellerkatalog Loxone** (Maße nach Datenblatt)
 - **VDE-Prüfung** (Plausibilität, ersetzt nicht die Prüfung nach DIN VDE 0100-600):
   Überlast In ≤ Iz (DIN VDE 0100-430, Iz nach DIN VDE 0298-4 ohne Umrechnungsfaktoren),
   Spannungsfall ≤ 3 % (DIN VDE 0100-520 / VDE-AR-N 4100), Zusatzschutz RCD ≤ 30 mA (DIN VDE 0100-410),
