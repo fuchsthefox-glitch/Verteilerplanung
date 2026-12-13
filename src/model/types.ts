@@ -1,0 +1,104 @@
+/**
+ * Herstellerneutrales Datenmodell für Elektro-Verteiler.
+ *
+ * Aufbau: Verteiler → Felder → Reihen (Hutschienen) → Reiheneinbaugeräte.
+ * Positionen und Breiten werden in Teilungseinheiten (TE, 1 TE = 17,5 mm
+ * nach DIN 43880) angegeben. Alle Kenndaten sind generisch, es gibt keine
+ * Hersteller- oder Artikelbezüge.
+ */
+
+export type DeviceCategory =
+  | 'hauptschalter'
+  | 'ls'
+  | 'rcd'
+  | 'rcbo'
+  | 'uess'
+  | 'schuetz'
+  | 'klemme'
+  | 'leerfeld'
+
+/** Polzahl, wie sie auf dem Gerät steht (N = mitgeschalteter Neutralleiter). */
+export type PoleConfig = '1' | '1+N' | '2' | '3' | '3+N' | '4'
+
+/** Auslösecharakteristik von LS-Schaltern (DIN EN 60898-1). */
+export type TripCharacteristic = 'B' | 'C' | 'D'
+
+/** Fehlerstrom-Typ (DIN EN 61008 / 61009 / 62423). */
+export type RcdType = 'AC' | 'A' | 'F' | 'B'
+
+/** Prüfklasse von Überspannungs-Schutzeinrichtungen (DIN EN 61643-11). */
+export type SpdClass = 'T1' | 'T2' | 'T1+T2' | 'T3'
+
+/** Generische technische Kenndaten eines Reiheneinbaugeräts. */
+export interface DeviceSpec {
+  category: DeviceCategory
+  label: string
+  widthTE: number
+  poles?: PoleConfig
+  /** Bemessungsstrom In in A. */
+  ratedCurrentA?: number
+  characteristic?: TripCharacteristic
+  /** Bemessungsschaltvermögen Icn in kA. */
+  breakingCapacityKA?: number
+  /** Bemessungsdifferenzstrom IΔn in mA. */
+  residualCurrentMA?: number
+  rcdType?: RcdType
+  spdClass?: SpdClass
+}
+
+/** Eintrag im Gerätekatalog. */
+export interface DeviceTemplate extends DeviceSpec {
+  id: string
+}
+
+/**
+ * Stromkreisdaten eines Geräts. Grundlage für spätere VDE-Prüfungen
+ * (z. B. Leitungsschutz nach DIN VDE 0100-430, Spannungsfall nach -520).
+ */
+export interface Circuit {
+  description: string
+  cableCrossSectionMm2?: number
+  cableLengthM?: number
+}
+
+/** Ein im Verteiler gesetztes Gerät. */
+export interface PlacedDevice {
+  id: string
+  /** Katalogeintrag, aus dem das Gerät erzeugt wurde. */
+  templateId: string
+  /** Kopie der Kenndaten, damit Katalogänderungen bestehende Pläne nicht verändern. */
+  spec: DeviceSpec
+  /** Erste belegte TE in der Reihe, 0-basiert. */
+  startTE: number
+  /** Betriebsmittelkennzeichen, z. B. "-F1". */
+  designation: string
+  circuit: Circuit
+}
+
+/** Eine Hutschiene mit fester Breite in TE. */
+export interface Row {
+  id: string
+  widthTE: number
+  devices: PlacedDevice[]
+}
+
+/** Ein Verteilerfeld mit übereinander liegenden Reihen. */
+export interface Field {
+  id: string
+  name: string
+  rows: Row[]
+}
+
+export interface Distribution {
+  schemaVersion: 1
+  id: string
+  name: string
+  fields: Field[]
+}
+
+/** Zielposition für ein Gerät. */
+export interface SlotRef {
+  fieldId: string
+  rowId: string
+  startTE: number
+}
