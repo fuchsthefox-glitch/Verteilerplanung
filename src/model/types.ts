@@ -106,8 +106,8 @@ export interface PlacedDevice {
   feedFromId?: string
   /** Außenleiter bei einphasigen Geräten. Fehlt er, wird er automatisch verteilt. */
   phase?: Phase
-  /** Aktorkanal, über den der Stromkreis geschaltet wird (KNX-/Smart-Home-Aktor). */
-  controlledBy?: ControlRef
+  /** Aktorkanäle, über die der Stromkreis geschaltet wird (ein LS kann mehrere Kanäle versorgen). */
+  controlledBy?: ControlRef[]
 }
 
 export interface ControlRef {
@@ -115,6 +115,8 @@ export interface ControlRef {
   deviceId: string
   /** Kanal, 1-basiert. */
   channel: number
+  /** Verbraucher an diesem Kanal, z. B. "Licht Küche". */
+  description?: string
 }
 
 /** Eine Hutschiene mit fester Breite in TE. */

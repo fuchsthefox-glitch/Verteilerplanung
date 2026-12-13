@@ -22,8 +22,14 @@ export interface CircuitNode {
   phase?: Phase
   feedIsAuto: boolean
   phaseIsAuto: boolean
-  /** Aktor und Kanal, falls der Stromkreis über einen Aktor geschaltet wird. */
-  controller?: { device: PlacedDevice; channel: number }
+  /** Aktorkanäle, über die der Stromkreis geschaltet wird (nur gültige). */
+  controllers: Controller[]
+}
+
+export interface Controller {
+  device: PlacedDevice
+  channel: number
+  description?: string
 }
 
 export interface Topology {
@@ -69,6 +75,7 @@ export function buildTopology(dist: Distribution): Topology {
       switched: [],
       feedIsAuto: true,
       phaseIsAuto: true,
+      controllers: [],
     })
   }
 
@@ -87,10 +94,11 @@ export function buildTopology(dist: Distribution): Topology {
       parent = allowed.includes('rcd') && lastRcd ? lastRcd : main
     }
     if (d.spec.category === 'rcd') lastRcd = d
-    const ctl = d.controlledBy
-    const act = ctl ? actuators.get(ctl.deviceId) : undefined
-    if (ctl && act && ctl.channel >= 1 && ctl.channel <= (act.spec.channels ?? 0)) {
-      node.controller = { device: act, channel: ctl.channel }
+    for (const ctl of d.controlledBy ?? []) {
+      const act = actuators.get(ctl.deviceId)
+      if (act && ctl.channel >= 1 && ctl.channel <= (act.spec.channels ?? 0)) {
+        node.controllers.push({ device: act, channel: ctl.channel, description: ctl.description })
+      }
     }
     if (parent) {
       const p = nodes.get(parent.id)!

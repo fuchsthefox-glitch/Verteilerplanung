@@ -1,6 +1,6 @@
 import { createDistribution, isDistribution, reducer, type Action } from './distribution'
 import { newId } from './id'
-import type { DeviceTemplate, Distribution } from './types'
+import type { ControlRef, DeviceTemplate, Distribution } from './types'
 
 /** Ein Projekt mit mehreren Verteilern (z. B. HV, UV EG, UV OG) und eigenen Geräten. */
 export interface Project {
@@ -67,8 +67,9 @@ function cloneDistribution(d: Distribution, name: string): Distribution {
       for (const dev of r.devices) {
         if (dev.feedFromId) dev.feedFromId = ids.get(dev.feedFromId)
         if (dev.controlledBy) {
-          const id = ids.get(dev.controlledBy.deviceId)
-          dev.controlledBy = id ? { ...dev.controlledBy, deviceId: id } : undefined
+          dev.controlledBy = dev.controlledBy
+            .map((c) => ({ ...c, deviceId: ids.get(c.deviceId) ?? '' }))
+            .filter((c) => c.deviceId)
         }
       }
   return { ...d, id: newId('dist'), name, fields }
@@ -123,8 +124,25 @@ export function projectReducer(p: Project, action: ProjectAction): Project {
   }
 }
 
+/** Ältere Stände speicherten einen einzelnen Aktorkanal als Objekt statt als Liste. */
+function migrateDistribution(d: Distribution): Distribution {
+  for (const f of d.fields)
+    for (const r of f.rows)
+      for (const dev of r.devices) {
+        const c = dev.controlledBy as unknown
+        if (c && !Array.isArray(c)) dev.controlledBy = [c as ControlRef]
+      }
+  return d
+}
+
 /** Liest ein Projekt (Version 2) oder einen einzelnen Verteiler (Version 1, wird umgewandelt). */
 export function toProject(value: unknown): Project | null {
+  const p = parseProject(value)
+  if (p) p.distributions.forEach(migrateDistribution)
+  return p
+}
+
+function parseProject(value: unknown): Project | null {
   if (isDistribution(value)) {
     return { schemaVersion: 2, id: newId('proj'), name: value.name, distributions: [value], activeId: value.id, customDevices: [] }
   }

@@ -199,3 +199,10 @@ table.channels { width: 100%; border-collapse: collapse; font-size: 13px; margin
 table.channels td { padding: 3px 4px; border-bottom: 1px solid #eef0f3; }
 table.channels td:first-child { width: 36px; color: var(--muted); font-weight: 600; }
 table.channels .hint { margin: 0; }
+
+.control-refs { margin-bottom: 10px; }
+.field-label { display: block; font-size: 13px; margin-bottom: 4px; }
+.control-ref { display: grid; grid-template-columns: minmax(0, 1fr) 96px 28px; gap: 4px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px dashed #e3e6eb; }
+.control-ref select { margin: 0; }
+.control-ref input { grid-column: 1 / -1; }
+.add-ref { width: 100%; border-style: dashed; font-size: 13px; }

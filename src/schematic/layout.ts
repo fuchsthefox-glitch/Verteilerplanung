@@ -74,7 +74,7 @@ export function computeLayout(topo: Topology, mode: PlanMode): Layout {
     const entry: Placed = { node, depth, left }
     placed.push(entry)
     if (node.children.length === 0) {
-      cursor += g.colW
+      cursor += g.colW * Math.max(1, node.controllers.length)
     } else {
       let last = left
       node.children.forEach((c) => {
@@ -86,8 +86,8 @@ export function computeLayout(topo: Topology, mode: PlanMode): Layout {
   }
 
   const rootsLeft = topo.roots.map((r) => place(r, 1))
-  const hasControl = [...topo.nodes.values()].some((n) => n.controller)
-  const yTerm = bandTop(maxDepth) + (hasControl ? 200 : 128)
+  const hasControl = [...topo.nodes.values()].some((n) => n.controllers.length > 0)
+  const yTerm = bandTop(maxDepth) + (hasControl ? 250 : 128)
   const yTextEnd = yTerm + TEXT_H
   const yPE = yTextEnd + 14
   const width = Math.max(cursor + 20, 760)
