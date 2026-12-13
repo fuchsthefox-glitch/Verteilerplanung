@@ -187,3 +187,15 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
   .circuit-sheet { box-shadow: none; padding: 0; }
   .check { overflow: visible; }
 }
+
+.cat-knx { border-top-color: #00897b; border-left-color: #00897b; }
+.cat-smarthome { border-top-color: #5e35b1; border-left-color: #5e35b1; }
+.device.cat-knx { background: #f1faf8; }
+.device.cat-smarthome { background: #f6f3fc; }
+.panel .vendor-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 0; text-transform: none; letter-spacing: 0; cursor: pointer; }
+.vendor-toggle input { width: auto; margin: 0; }
+
+table.channels { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
+table.channels td { padding: 3px 4px; border-bottom: 1px solid #eef0f3; }
+table.channels td:first-child { width: 36px; color: var(--muted); font-weight: 600; }
+table.channels .hint { margin: 0; }

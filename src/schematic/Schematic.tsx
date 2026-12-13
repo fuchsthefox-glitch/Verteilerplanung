@@ -218,11 +218,30 @@ function Connections({ g, p, L }: { g: Geometry; p: Placed; L: Layout }) {
       }
     }
   } else if (!isSpd) {
+    const ctl = node.controller
+    const yC = L.yTerm - 100
     for (const c of conds) {
       const x = slotX(g, left, c)
+      if (ctl && c !== 'N') {
+        out.push(<line key={`x${c}`} x1={x} y1={y0 + 100} x2={x} y2={yC} />, <Contact key={`k${c}`} x={x} y0={yC} mark="none" />)
+      } else {
+        out.push(<line key={`x${c}`} x1={x} y1={y0 + 100} x2={x} y2={L.yTerm} />)
+      }
+      out.push(<circle key={`t${c}`} cx={x} cy={L.yTerm} r={2.2} fill="#fff" />)
+    }
+    if (ctl) {
+      const phases = conds.filter((c) => c !== 'N').map((c) => slotX(g, left, c))
+      const ax = attachX(g, left)
+      if (phases.length > 1) {
+        out.push(<line key="klink" x1={Math.min(...phases) - 5} y1={yC + 38} x2={Math.max(...phases) - 5} y2={yC + 38} strokeDasharray="3 2" />)
+      }
       out.push(
-        <line key={`x${c}`} x1={x} y1={y0 + 100} x2={x} y2={L.yTerm} />,
-        <circle key={`t${c}`} cx={x} cy={L.yTerm} r={2.2} fill="#fff" />,
+        <text key="kbmk" x={ax - 2} y={yC + 34} fontWeight={700} stroke="none">
+          {ctl.device.designation}
+        </text>,
+        <text key="kch" x={ax - 2} y={yC + 46} stroke="none">
+          Kanal {ctl.channel}
+        </text>,
       )
     }
     if (g.mode === 'einpolig') {
@@ -240,7 +259,10 @@ function Connections({ g, p, L }: { g: Geometry; p: Placed; L: Layout }) {
     const lines = [
       { text: desc.length > 34 ? `${desc.slice(0, 33)}…` : desc, bold: true },
       { text: cableLabel(node), bold: false },
-      { text: `${node.device.designation}  ${phaseCount(node.device.spec) === 3 ? '3/N/PE' : `${node.phase}/N/PE`}`, bold: false },
+      {
+        text: `${node.device.designation}  ${phaseCount(node.device.spec) === 3 ? '3/N/PE' : `${node.phase}/N/PE`}${node.controller ? `  über ${node.controller.device.designation}/${node.controller.channel}` : ''}`,
+        bold: false,
+      },
     ]
     lines.forEach((l, i) => {
       const x = tx + i * 13

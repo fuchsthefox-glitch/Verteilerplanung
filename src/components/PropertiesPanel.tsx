@@ -1,7 +1,7 @@
 import { CATEGORY_LABELS } from '../model/catalog'
 import type { Action, DevicePatch } from '../model/distribution'
-import { locateDevice, totalTE } from '../model/layout'
-import { buildTopology, feederOptions, phaseCount, PHASES } from '../model/topology'
+import { allDevices, locateDevice, totalTE } from '../model/layout'
+import { actuatorOptions, buildTopology, feederOptions, isActuator, phaseCount, PHASES } from '../model/topology'
 import { ampacity, INSTALLATION_METHODS } from '../rules/ampacity'
 import { VOLTAGE_DROP_LIMIT_PERCENT, voltageDropPercent } from '../rules/vde'
 import type { DeviceSpec, Distribution, InstallationMethod, NetworkSystem, Phase } from '../model/types'
@@ -24,6 +24,11 @@ function specRows(spec: DeviceSpec): [string, string][] {
     ['Differenzstrom IΔn', spec.residualCurrentMA !== undefined ? `${spec.residualCurrentMA} mA` : undefined],
     ['RCD-Typ', spec.rcdType],
     ['SPD-Typ', spec.spdClass],
+    ['Kanäle', spec.channels !== undefined ? String(spec.channels) : undefined],
+    ['Schaltstrom je Kanal', spec.channelCurrentA !== undefined ? `${spec.channelCurrentA} A` : undefined],
+    ['Busstromaufnahme', spec.busLoadMA !== undefined ? `${spec.busLoadMA} mA` : undefined],
+    ['Busstrom Ausgang', spec.busSupplyMA !== undefined ? `${spec.busSupplyMA} mA` : undefined],
+    ['Hersteller', spec.vendor],
   ]
   return rows.filter((r): r is [string, string] => r[1] !== undefined)
 }
@@ -76,6 +81,13 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
       ? ampacity(device.circuit.cableCrossSectionMm2, method, phaseCount(device.spec) === 3)
       : undefined
   const du = node ? voltageDropPercent(node) : undefined
+  const topo = buildTopology(dist)
+  const canBeControlled = !!node && node.children.length === 0 && ['ls', 'rcbo', 'schuetz'].includes(device.spec.category)
+  const actuators = actuatorOptions(dist)
+  const ctl = device.controlledBy
+  const ctlActuator = ctl ? actuators.find((a) => a.id === ctl.deviceId) : undefined
+  const channelUser = (actId: string, ch: number) =>
+    allDevices(dist).find((d) => d.id !== device.id && d.controlledBy?.deviceId === actId && d.controlledBy.channel === ch)
   const inheritsPhase = node?.parent !== null && node?.parent?.phase !== undefined
   const update = (patch: DevicePatch) =>
     dispatch({ type: 'updateDevice', deviceId: device.id, patch })
@@ -114,6 +126,71 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
           </select>
         </label>
       )}
+      {canBeControlled && actuators.length > 0 && (
+        <div className="form-grid">
+          <label>
+            Geschaltet über
+            <select
+              value={ctl?.deviceId ?? ''}
+              onChange={(e) => {
+                const id = e.target.value
+                if (!id) return update({ controlledBy: undefined })
+                const act = actuators.find((a) => a.id === id)!
+                const free = Array.from({ length: act.spec.channels ?? 0 }, (_, i) => i + 1).find((c) => !channelUser(id, c))
+                update({ controlledBy: { deviceId: id, channel: free ?? 1 } })
+              }}
+            >
+              <option value="">– direkt –</option>
+              {actuators.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.designation} {a.spec.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {ctlActuator && (
+            <label>
+              Kanal
+              <select
+                value={ctl!.channel}
+                onChange={(e) => update({ controlledBy: { deviceId: ctlActuator.id, channel: Number(e.target.value) } })}
+              >
+                {Array.from({ length: ctlActuator.spec.channels ?? 0 }, (_, i) => i + 1).map((c) => {
+                  const used = channelUser(ctlActuator.id, c)
+                  return (
+                    <option key={c} value={c}>
+                      {c}
+                      {used ? ` (belegt: ${used.designation})` : ''}
+                    </option>
+                  )
+                })}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
+      {isActuator(device) && (
+        <>
+          <h3>Kanäle</h3>
+          <table className="channels">
+            <tbody>
+              {Array.from({ length: device.spec.channels ?? 0 }, (_, i) => i + 1).map((c) => {
+                const users = [...topo.nodes.values()].filter((n) => n.controller?.device.id === device.id && n.controller.channel === c)
+                return (
+                  <tr key={c}>
+                    <td>K{c}</td>
+                    <td>
+                      {users.length === 0
+                        ? <span className="hint">frei</span>
+                        : users.map((u) => `${u.device.designation}${u.device.circuit.description ? ` ${u.device.circuit.description}` : ''}`).join(', ')}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </>
+      )}
       {node && phaseCount(device.spec) === 1 && (
         <label>
           Außenleiter
@@ -132,6 +209,8 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
           </select>
         </label>
       )}
+      {node && (
+        <>
       <label>
         Leitungstyp
         <input
@@ -160,6 +239,8 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
           onChange={(e) => update({ circuit: { cableLengthM: toNumber(e.target.value) } })}
         />
       </label>
+        </>
+      )}
       {isFinal && (
         <label>
           Verlegeart

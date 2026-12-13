@@ -1,10 +1,10 @@
 import { DESIGNATION_PREFIX } from './catalog'
 import { allDevices } from './layout'
-import type { DeviceCategory, Distribution } from './types'
+import type { DeviceSpec, Distribution } from './types'
 
 /** Nächstes freies Betriebsmittelkennzeichen, z. B. "-F3". Leerfelder bekommen keins. */
-export function nextDesignation(dist: Distribution, category: DeviceCategory): string {
-  const prefix = DESIGNATION_PREFIX[category]
+export function nextDesignation(dist: Distribution, spec: Pick<DeviceSpec, 'category' | 'designationPrefix'>): string {
+  const prefix = spec.designationPrefix ?? DESIGNATION_PREFIX[spec.category]
   if (!prefix) return ''
   const pattern = new RegExp(`^-${prefix}(\\d+)$`)
   let max = 0

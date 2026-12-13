@@ -30,7 +30,7 @@ export function createDistribution(opts: CreateOptions = {}): Distribution {
   }
 }
 
-export type DevicePatch = Partial<Pick<PlacedDevice, 'designation' | 'feedFromId' | 'phase'>> & {
+export type DevicePatch = Partial<Pick<PlacedDevice, 'designation' | 'feedFromId' | 'phase' | 'controlledBy'>> & {
   circuit?: Partial<Circuit>
 }
 
@@ -63,7 +63,7 @@ function instantiate(dist: Distribution, template: DeviceTemplate, startTE: numb
     templateId,
     spec,
     startTE,
-    designation: nextDesignation(dist, template.category),
+    designation: nextDesignation(dist, template),
     circuit: { description: '' },
   }
 }
@@ -112,8 +112,22 @@ export function reducer(dist: Distribution, action: Action): Distribution {
       const moved = { ...loc.device, startTE: action.target.startTE }
       return insert(remove(dist, loc.device.id), target.id, moved)
     }
-    case 'removeDevice':
-      return locateDevice(dist, action.deviceId) ? remove(dist, action.deviceId) : dist
+    case 'removeDevice': {
+      if (!locateDevice(dist, action.deviceId)) return dist
+      // Verknüpfungen auf das entfernte Gerät lösen
+      return mapRows(remove(dist, action.deviceId), (row) =>
+        row.devices.some((d) => d.controlledBy?.deviceId === action.deviceId || d.feedFromId === action.deviceId)
+          ? {
+              ...row,
+              devices: row.devices.map((d) => ({
+                ...d,
+                controlledBy: d.controlledBy?.deviceId === action.deviceId ? undefined : d.controlledBy,
+                feedFromId: d.feedFromId === action.deviceId ? undefined : d.feedFromId,
+              })),
+            }
+          : row,
+      )
+    }
     case 'updateDevice': {
       const { circuit, ...rest } = action.patch
       return mapRows(dist, (row) =>

@@ -86,7 +86,8 @@ export function computeLayout(topo: Topology, mode: PlanMode): Layout {
   }
 
   const rootsLeft = topo.roots.map((r) => place(r, 1))
-  const yTerm = bandTop(maxDepth) + 128
+  const hasControl = [...topo.nodes.values()].some((n) => n.controller)
+  const yTerm = bandTop(maxDepth) + (hasControl ? 200 : 128)
   const yTextEnd = yTerm + TEXT_H
   const yPE = yTextEnd + 14
   const width = Math.max(cursor + 20, 760)

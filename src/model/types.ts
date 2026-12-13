@@ -16,6 +16,8 @@ export type DeviceCategory =
   | 'schuetz'
   | 'klemme'
   | 'leerfeld'
+  | 'knx'
+  | 'smarthome'
 
 /** Polzahl, wie sie auf dem Gerät steht (N = mitgeschalteter Neutralleiter). */
 export type PoleConfig = '1' | '1+N' | '2' | '3' | '3+N' | '4'
@@ -53,6 +55,20 @@ export interface DeviceSpec {
   residualCurrentMA?: number
   rcdType?: RcdType
   spdClass?: SpdClass
+  /** Anzahl Kanäle (Aktoren, Eingänge, Erweiterungen). */
+  channels?: number
+  /** Art der Kanäle: Ausgänge schalten Stromkreise, Eingänge und Busanschlüsse nicht. Standard: Ausgang. */
+  channelKind?: 'ausgang' | 'eingang' | 'bus'
+  /** Schaltstrom je Kanal in A. */
+  channelCurrentA?: number
+  /** Stromaufnahme aus dem KNX-Bus in mA. */
+  busLoadMA?: number
+  /** Ausgangsstrom einer KNX-Spannungsversorgung in mA. */
+  busSupplyMA?: number
+  /** Abweichender Kennbuchstabe für das BMK, z. B. "G" für Spannungsversorgungen. */
+  designationPrefix?: string
+  /** Hersteller, nur bei Einträgen aus Herstellerkatalogen. */
+  vendor?: string
 }
 
 /** Eintrag im Gerätekatalog. */
@@ -90,6 +106,15 @@ export interface PlacedDevice {
   feedFromId?: string
   /** Außenleiter bei einphasigen Geräten. Fehlt er, wird er automatisch verteilt. */
   phase?: Phase
+  /** Aktorkanal, über den der Stromkreis geschaltet wird (KNX-/Smart-Home-Aktor). */
+  controlledBy?: ControlRef
+}
+
+export interface ControlRef {
+  /** PlacedDevice.id des Aktors. */
+  deviceId: string
+  /** Kanal, 1-basiert. */
+  channel: number
 }
 
 /** Eine Hutschiene mit fester Breite in TE. */
