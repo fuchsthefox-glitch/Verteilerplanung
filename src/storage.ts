@@ -1,24 +1,25 @@
-import { createDistribution, isDistribution } from './model/distribution'
-import type { Distribution } from './model/types'
+import { createProject, toProject, type Project } from './model/project'
 
-const KEY = 'verteilerplanung:aktuell'
+const KEY = 'verteilerplanung:projekt'
+/** Speicherort der Version 1 (ein einzelner Verteiler). */
+const LEGACY_KEY = 'verteilerplanung:aktuell'
 
-export function loadDistribution(): Distribution {
+function read(key: string): Project | null {
   try {
-    const raw = localStorage.getItem(KEY)
-    if (raw) {
-      const parsed: unknown = JSON.parse(raw)
-      if (isDistribution(parsed)) return parsed
-    }
+    const raw = localStorage.getItem(key)
+    return raw ? toProject(JSON.parse(raw)) : null
   } catch {
-    // ungültige Daten ignorieren
+    return null
   }
-  return createDistribution()
 }
 
-export function saveDistribution(dist: Distribution): void {
+export function loadProject(): Project {
+  return read(KEY) ?? read(LEGACY_KEY) ?? createProject()
+}
+
+export function saveProject(project: Project): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(dist))
+    localStorage.setItem(KEY, JSON.stringify(project))
   } catch {
     // Speicher voll oder nicht verfügbar
   }

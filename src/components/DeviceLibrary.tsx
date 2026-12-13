@@ -1,45 +1,93 @@
+import { useState } from 'react'
 import { CATALOG, CATEGORY_LABELS } from '../model/catalog'
+import type { CustomDeviceInput } from '../model/project'
 import type { DeviceCategory, DeviceTemplate } from '../model/types'
+import { CustomDeviceForm } from './CustomDeviceForm'
 import type { DragPayload } from './drag'
 
 interface Props {
+  customDevices: DeviceTemplate[]
   onDragStart: (payload: DragPayload) => void
   onDragEnd: () => void
   onQuickAdd: (template: DeviceTemplate) => void
+  onAddCustom: (device: CustomDeviceInput) => void
+  onUpdateCustom: (device: DeviceTemplate) => void
+  onRemoveCustom: (id: string) => void
 }
 
 const categories = Object.keys(CATEGORY_LABELS) as DeviceCategory[]
 
-export function DeviceLibrary({ onDragStart, onDragEnd, onQuickAdd }: Props) {
+export function DeviceLibrary({ customDevices, onDragStart, onDragEnd, onQuickAdd, onAddCustom, onUpdateCustom, onRemoveCustom }: Props) {
+  const [editing, setEditing] = useState<DeviceTemplate | 'new' | null>(null)
+  const [filter, setFilter] = useState('')
+
+  const item = (t: DeviceTemplate, custom: boolean) => (
+    <li
+      key={t.id}
+      className={`library-item cat-${t.category}`}
+      draggable
+      title="Ziehen oder doppelklicken"
+      onDragStart={(e) => {
+        e.dataTransfer?.setData('text/plain', t.id)
+        if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy'
+        onDragStart({ kind: 'template', template: t, grabTE: 0 })
+      }}
+      onDragEnd={onDragEnd}
+      onDoubleClick={() => onQuickAdd(t)}
+    >
+      <span>{t.label}</span>
+      <span className="te">{t.widthTE} TE</span>
+      {custom && (
+        <span className="item-actions">
+          <button type="button" className="icon" aria-label={`${t.label} bearbeiten`} onClick={() => setEditing(t)}>
+            ✎
+          </button>
+          <button type="button" className="icon" aria-label={`${t.label} löschen`} onClick={() => onRemoveCustom(t.id)}>
+            ×
+          </button>
+        </span>
+      )}
+    </li>
+  )
+
+  const match = (t: DeviceTemplate) => t.label.toLowerCase().includes(filter.trim().toLowerCase())
+
   return (
     <aside className="panel library" aria-label="Gerätekatalog">
       <h2>Geräte</h2>
       <p className="hint">Auf eine Reihe ziehen oder doppelklicken (erste freie Stelle).</p>
-      {categories.map((cat) => (
-        <section key={cat}>
-          <h3>{CATEGORY_LABELS[cat]}</h3>
-          <ul>
-            {CATALOG.filter((t) => t.category === cat).map((t) => (
-              <li
-                key={t.id}
-                className={`library-item cat-${t.category}`}
-                draggable
-                title="Ziehen oder doppelklicken"
-                onDragStart={(e) => {
-                  e.dataTransfer?.setData('text/plain', t.id)
-                  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy'
-                  onDragStart({ kind: 'template', template: t, grabTE: 0 })
-                }}
-                onDragEnd={onDragEnd}
-                onDoubleClick={() => onQuickAdd(t)}
-              >
-                <span>{t.label}</span>
-                <span className="te">{t.widthTE} TE</span>
-              </li>
-            ))}
-          </ul>
+      <input className="search" type="search" placeholder="Suchen …" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Geräte suchen" />
+      {editing ? (
+        <CustomDeviceForm
+          initial={editing === 'new' ? undefined : editing}
+          onCancel={() => setEditing(null)}
+          onSave={(d) => {
+            if (editing === 'new') onAddCustom(d)
+            else onUpdateCustom({ ...d, id: editing.id })
+            setEditing(null)
+          }}
+        />
+      ) : (
+        <button type="button" className="add-custom" onClick={() => setEditing('new')}>
+          + Eigenes Gerät
+        </button>
+      )}
+      {customDevices.filter(match).length > 0 && (
+        <section>
+          <h3>Eigene Geräte</h3>
+          <ul>{customDevices.filter(match).map((t) => item(t, true))}</ul>
         </section>
-      ))}
+      )}
+      {categories.map((cat) => {
+        const list = CATALOG.filter((t) => t.category === cat && match(t))
+        if (list.length === 0) return null
+        return (
+          <section key={cat}>
+            <h3>{CATEGORY_LABELS[cat]}</h3>
+            <ul>{list.map((t) => item(t, false))}</ul>
+          </section>
+        )
+      })}
     </aside>
   )
 }
