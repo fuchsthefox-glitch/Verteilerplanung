@@ -1,4 +1,5 @@
 import { createDistribution, isDistribution, reducer, type Action } from './distribution'
+import { renumber } from './designation'
 import { newId } from './id'
 import type { ControlRef, DeviceTemplate, Distribution } from './types'
 
@@ -132,13 +133,13 @@ function migrateDistribution(d: Distribution): Distribution {
         const c = dev.controlledBy as unknown
         if (c && !Array.isArray(c)) dev.controlledBy = [c as ControlRef]
       }
-  return d
+  return renumber(d)
 }
 
 /** Liest ein Projekt (Version 2) oder einen einzelnen Verteiler (Version 1, wird umgewandelt). */
 export function toProject(value: unknown): Project | null {
   const p = parseProject(value)
-  if (p) p.distributions.forEach(migrateDistribution)
+  if (p) p.distributions = p.distributions.map(migrateDistribution)
   return p
 }
 

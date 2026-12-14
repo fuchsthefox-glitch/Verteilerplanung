@@ -19,23 +19,23 @@ describe('buildTopology', () => {
     const t = buildTopology(d)
     expect(t.roots.map((n) => n.device.designation)).toEqual(['-Q1'])
     const q1 = t.roots[0]
-    expect(q1.children.map((n) => n.device.designation)).toEqual(['-F1', '-F2', '-F5'])
-    expect(t.nodes.get(byBmk(d, '-F2').id)!.children.map((n) => n.device.designation)).toEqual(['-F3', '-F4'])
-    expect(t.nodes.get(byBmk(d, '-F5').id)!.children.map((n) => n.device.designation)).toEqual(['-F6'])
+    expect(q1.children.map((n) => n.device.designation)).toEqual(['-F1', '-F2', '-F3'])
+    expect(t.nodes.get(byBmk(d, '-F2').id)!.children.map((n) => n.device.designation)).toEqual(['-F2.1', '-F2.2'])
+    expect(t.nodes.get(byBmk(d, '-F3').id)!.children.map((n) => n.device.designation)).toEqual(['-F3.1'])
   })
 
   it('verteilt einphasige Abgänge reihum auf L1, L2, L3', () => {
     const d = build(['hs-4p-63', 'rcd-4p-40-30-a', 'ls-1p-b16', 'ls-1p-b16', 'ls-1p-b16', 'ls-1p-b16'])
     const t = buildTopology(d)
-    const phases = ['-F2', '-F3', '-F4', '-F5'].map((b) => t.nodes.get(byBmk(d, b).id)!.phase)
+    const phases = ['-F1.1', '-F1.2', '-F1.3', '-F1.4'].map((b) => t.nodes.get(byBmk(d, b).id)!.phase)
     expect(phases).toEqual(['L1', 'L2', 'L3', 'L1'])
-    expect(t.nodes.get(byBmk(d, '-F2').id)!.conductors).toEqual(['L1', 'N'])
-    expect(t.nodes.get(byBmk(d, '-F2').id)!.switched).toEqual(['L1'])
+    expect(t.nodes.get(byBmk(d, '-F1.1').id)!.conductors).toEqual(['L1', 'N'])
+    expect(t.nodes.get(byBmk(d, '-F1.1').id)!.switched).toEqual(['L1'])
   })
 
   it('übernimmt manuelle Einspeisung und Phase', () => {
     let d = build(['hs-4p-63', 'rcd-4p-40-30-a', 'rcd-4p-40-30-a', 'ls-1p-b16'])
-    const ls = byBmk(d, '-F3')
+    const ls = byBmk(d, '-F2.1')
     d = reducer(d, { type: 'updateDevice', deviceId: ls.id, patch: { feedFromId: byBmk(d, '-F1').id, phase: 'L3' } })
     const node = buildTopology(d).nodes.get(ls.id)!
     expect(node.parent?.device.designation).toBe('-F1')

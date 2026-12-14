@@ -1,4 +1,4 @@
-import { nextDesignation } from './designation'
+import { nextDesignation, renumber } from './designation'
 import { newId } from './id'
 import { canPlace, findFreeStart, findRow, locateDevice, minRowWidth } from './layout'
 import type { Circuit, DeviceTemplate, Distribution, Field, NetworkSystem, PlacedDevice, Row, SlotRef } from './types'
@@ -30,7 +30,7 @@ export function createDistribution(opts: CreateOptions = {}): Distribution {
   }
 }
 
-export type DevicePatch = Partial<Pick<PlacedDevice, 'designation' | 'feedFromId' | 'phase' | 'controlledBy'>> & {
+export type DevicePatch = Partial<Pick<PlacedDevice, 'designation' | 'designationManual' | 'feedFromId' | 'phase' | 'controlledBy'>> & {
   circuit?: Partial<Circuit>
 }
 
@@ -89,6 +89,11 @@ function remove(dist: Distribution, deviceId: string): Distribution {
  * Ungültige Aktionen (Überlappung, außerhalb der Reihe, …) lassen den Zustand unverändert.
  */
 export function reducer(dist: Distribution, action: Action): Distribution {
+  const next = baseReducer(dist, action)
+  return next === dist ? dist : renumber(next)
+}
+
+function baseReducer(dist: Distribution, action: Action): Distribution {
   switch (action.type) {
     case 'addDevice': {
       const row = findRow(dist, action.target.fieldId, action.target.rowId)

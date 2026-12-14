@@ -26,13 +26,13 @@ describe('reducer', () => {
     expect(dev.spec).not.toHaveProperty('id')
   })
 
-  it('nummeriert BMK je Kennbuchstabe fortlaufend', () => {
+  it('nummeriert BMK je Kennbuchstabe, LS hinter RCD mit dessen Nummer', () => {
     const { d } = setup()
     let next = reducer(d, { type: 'addDeviceAnywhere', template: tpl('hs-3p-63') })
     next = reducer(next, { type: 'addDeviceAnywhere', template: tpl('rcd-4p-40-30-a') })
     next = reducer(next, { type: 'addDeviceAnywhere', template: tpl('ls-1p-b16') })
     next = reducer(next, { type: 'addDeviceAnywhere', template: tpl('blank-1') })
-    expect(allDevices(next).map((x) => x.designation)).toEqual(['-Q1', '-F1', '-F2', ''])
+    expect(allDevices(next).map((x) => x.designation)).toEqual(['-Q1', '-F1', '-F1.1', ''])
   })
 
   it('lehnt überlappende Platzierung ab', () => {

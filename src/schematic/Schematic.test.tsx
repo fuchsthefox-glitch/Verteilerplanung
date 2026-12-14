@@ -28,11 +28,11 @@ describe('Schaltpläne', () => {
   it('beschriftet Leitungen mit Aderzahl und Querschnitt', () => {
     let d = sample()
     const t0 = buildTopology(d)
-    const ls = [...t0.nodes.values()].find((n) => n.device.designation === '-F2')!
+    const ls = [...t0.nodes.values()].find((n) => n.device.designation === '-F1.1')!
     d = reducer(d, { type: 'updateDevice', deviceId: ls.device.id, patch: { circuit: { cableCrossSectionMm2: 1.5, cableLengthM: 12 } } })
     const node = buildTopology(d).nodes.get(ls.device.id)!
     expect(cableLabel(node)).toBe('NYM-J 3×1,5 mm², 12 m')
-    const three = [...buildTopology(d).nodes.values()].find((n) => n.device.designation === '-F4')!
+    const three = [...buildTopology(d).nodes.values()].find((n) => n.device.designation === '-F1.3')!
     expect(cableLabel(three)).toBe('NYM-J 5×… mm²')
   })
 
@@ -40,10 +40,10 @@ describe('Schaltpläne', () => {
     render(<App initial={sample()} />)
     fireEvent.click(screen.getByRole('tab', { name: 'Übersicht einpolig' }))
     expect(screen.getByRole('img', { name: 'Übersichtsschaltplan (einpolig)' })).toBeInTheDocument()
-    fireEvent.click(screen.getByTestId('plan--F2'))
+    fireEvent.click(screen.getByTestId('plan--F1.1'))
     expect(screen.getByLabelText('Außenleiter')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Außenleiter'), { target: { value: 'L3' } })
-    expect(screen.getByText('-F2 L3/N/PE')).toBeInTheDocument()
+    expect(screen.getByText('-F1.1 L3/N/PE')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: 'Stromlauf allpolig' }))
     expect(screen.getByRole('img', { name: 'Stromlaufplan (allpolig)' })).toBeInTheDocument()
     expect(screen.getByText('PE-Schiene')).toBeInTheDocument()

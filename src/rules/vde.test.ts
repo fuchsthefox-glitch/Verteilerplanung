@@ -27,8 +27,8 @@ describe('Strombelastbarkeit', () => {
 describe('VDE-Prüfung', () => {
   const ok = () => {
     let d = build(['hs-4p-63', 'spd-t2-3n', 'rcd-4p-40-30-a', 'ls-1p-b16', 'rcd-4p-40-30-a', 'ls-1p-b10'])
-    d = patch(d, '-F3', { circuit: { cableCrossSectionMm2: 2.5, cableLengthM: 15 } })
-    d = patch(d, '-F5', { circuit: { cableCrossSectionMm2: 1.5, cableLengthM: 10 } })
+    d = patch(d, '-F2.1', { circuit: { cableCrossSectionMm2: 2.5, cableLengthM: 15 } })
+    d = patch(d, '-F3.1', { circuit: { cableCrossSectionMm2: 1.5, cableLengthM: 10 } })
     return d
   }
 
@@ -37,7 +37,7 @@ describe('VDE-Prüfung', () => {
   })
 
   it('erkennt Überlast: B16 auf 1,5 mm² in Verlegeart A1', () => {
-    const d = patch(ok(), '-F3', { circuit: { cableCrossSectionMm2: 1.5, installationMethod: 'A1' } })
+    const d = patch(ok(), '-F2.1', { circuit: { cableCrossSectionMm2: 1.5, installationMethod: 'A1' } })
     expect(rules(d)).toContain('leitungsschutz:fehler')
   })
 
@@ -47,8 +47,8 @@ describe('VDE-Prüfung', () => {
   })
 
   it('berechnet den Spannungsfall und warnt über 3 %', () => {
-    const d = patch(ok(), '-F3', { circuit: { cableLengthM: 40 } })
-    const node = [...buildTopology(d).nodes.values()].find((n) => n.device.designation === '-F3')!
+    const d = patch(ok(), '-F2.1', { circuit: { cableLengthM: 40 } })
+    const node = [...buildTopology(d).nodes.values()].find((n) => n.device.designation === '-F2.1')!
     expect(voltageDropPercent(node)).toBeCloseTo((2 * 40 * 16) / (56 * 2.5) / 230 * 100, 5)
     expect(rules(d)).toContain('spannungsfall:warnung')
   })
@@ -67,19 +67,19 @@ describe('VDE-Prüfung', () => {
 
   it('warnt ohne Überspannungsschutz', () => {
     let d = build(['hs-4p-63', 'rcd-4p-40-30-a', 'ls-1p-b16'])
-    d = patch(d, '-F2', { circuit: { cableCrossSectionMm2: 2.5 } })
+    d = patch(d, '-F1.1', { circuit: { cableCrossSectionMm2: 2.5 } })
     expect(rules(d)).toEqual(['ueberspannungsschutz:warnung'])
   })
 
   it('erkennt dreiphasiges Gerät hinter 2-poligem RCD', () => {
     let d = build(['hs-4p-63', 'spd-t2-3n', 'rcd-2p-40-30-a', 'ls-3p-b16'])
-    d = patch(d, '-F3', { circuit: { cableCrossSectionMm2: 2.5 } })
+    d = patch(d, '-F2.1', { circuit: { cableCrossSectionMm2: 2.5 } })
     expect(rules(d)).toContain('leiterzuordnung:fehler')
   })
 
   it('empfiehlt Aufteilung auf mehrere RCD', () => {
     let d = build(['hs-4p-63', 'spd-t2-3n', 'rcd-4p-40-30-a', 'ls-1p-b16', 'ls-1p-b16', 'ls-1p-b16'])
-    for (const b of ['-F3', '-F4', '-F5']) d = patch(d, b, { circuit: { cableCrossSectionMm2: 2.5 } })
+    for (const b of ['-F2.1', '-F2.2', '-F2.3']) d = patch(d, b, { circuit: { cableCrossSectionMm2: 2.5 } })
     expect(rules(d)).toEqual(['rcd-aufteilung:info'])
   })
 })

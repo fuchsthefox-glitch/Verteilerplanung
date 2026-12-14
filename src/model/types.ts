@@ -101,6 +101,8 @@ export interface PlacedDevice {
   startTE: number
   /** Betriebsmittelkennzeichen, z. B. "-F1". */
   designation: string
+  /** BMK von Hand vergeben: wird bei der automatischen Nummerierung nicht überschrieben. */
+  designationManual?: boolean
   circuit: Circuit
   /** Vorgeschaltetes Gerät (Hauptschalter oder RCD). Fehlt es, wird es automatisch bestimmt. */
   feedFromId?: string
