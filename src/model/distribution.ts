@@ -1,7 +1,8 @@
-import { nextDesignation } from './designation'
+import { nextDesignation, renumber } from './designation'
 import { newId } from './id'
 import { canPlace, findFreeStart, findRow, locateDevice, minRowWidth } from './layout'
-import type { Circuit, DeviceTemplate, Distribution, Field, NetworkSystem, PlacedDevice, Row, SlotRef } from './types'
+import { buildTerminalPlan, removedKeys, stripTemplate, syncStrips } from './terminals'
+import type { Circuit, DeviceTemplate, TerminalEdits, TerminalPatch, Distribution, Field, NetworkSystem, PlacedDevice, Row, SlotRef } from './types'
 
 export const DEFAULT_ROW_WIDTH_TE = 12
 
@@ -30,7 +31,7 @@ export function createDistribution(opts: CreateOptions = {}): Distribution {
   }
 }
 
-export type DevicePatch = Partial<Pick<PlacedDevice, 'designation' | 'feedFromId' | 'phase' | 'controlledBy'>> & {
+export type DevicePatch = Partial<Pick<PlacedDevice, 'designation' | 'designationManual' | 'feedFromId' | 'phase' | 'controlledBy'>> & {
   circuit?: Partial<Circuit>
 }
 
@@ -48,6 +49,14 @@ export type Action =
   | { type: 'removeRow'; fieldId: string; rowId: string }
   | { type: 'setRowWidth'; fieldId: string; rowId: string; widthTE: number }
   | { type: 'load'; distribution: Distribution }
+  | { type: 'editTerminal'; key: string; patch: TerminalPatch }
+  | { type: 'removeTerminal'; key: string }
+  | { type: 'restoreTerminals'; stripKey: string }
+  | { type: 'addTerminal'; stripKey: string; afterKey?: string }
+  | { type: 'addBridge'; stripKey: string; keys: string[] }
+  | { type: 'removeBridge'; id: string }
+  | { type: 'nBridge'; stripKey: string }
+  | { type: 'placeStrip'; stripKey: string }
 
 function mapRows(dist: Distribution, fn: (row: Row, field: Field) => Row): Distribution {
   return {
@@ -89,6 +98,11 @@ function remove(dist: Distribution, deviceId: string): Distribution {
  * Ungültige Aktionen (Überlappung, außerhalb der Reihe, …) lassen den Zustand unverändert.
  */
 export function reducer(dist: Distribution, action: Action): Distribution {
+  const next = baseReducer(dist, action)
+  return next === dist ? dist : syncStrips(renumber(next))
+}
+
+function baseReducer(dist: Distribution, action: Action): Distribution {
   switch (action.type) {
     case 'addDevice': {
       const row = findRow(dist, action.target.fieldId, action.target.rowId)
@@ -180,7 +194,74 @@ export function reducer(dist: Distribution, action: Action): Distribution {
     }
     case 'load':
       return action.distribution
+    case 'editTerminal': {
+      const t = edits(dist)
+      if (t.extra?.some((x) => x.key === action.key)) {
+        return withEdits(dist, { ...t, extra: t.extra.map((x) => (x.key === action.key ? { ...x, ...action.patch } : x)) })
+      }
+      return withEdits(dist, { ...t, changed: { ...t.changed, [action.key]: { ...t.changed?.[action.key], ...action.patch } } })
+    }
+    case 'removeTerminal': {
+      const t = edits(dist)
+      const bridges = t.bridges?.map((b) => ({ ...b, keys: b.keys.filter((k) => k !== action.key) })).filter((b) => b.keys.length >= 2)
+      if (t.extra?.some((x) => x.key === action.key)) {
+        return withEdits(dist, { ...t, bridges, extra: t.extra.filter((x) => x.key !== action.key) })
+      }
+      return withEdits(dist, { ...t, bridges, changed: { ...t.changed, [action.key]: { ...t.changed?.[action.key], removed: true } } })
+    }
+    case 'restoreTerminals': {
+      const keys = removedKeys(dist, action.stripKey)
+      if (keys.length === 0) return dist
+      const t = edits(dist)
+      const changed = { ...t.changed }
+      for (const k of keys) changed[k] = { ...changed[k], removed: false }
+      return withEdits(dist, { ...t, changed })
+    }
+    case 'addTerminal': {
+      const t = edits(dist)
+      return withEdits(dist, { ...t, extra: [...(t.extra ?? []), { key: newId('kl'), stripKey: action.stripKey, afterKey: action.afterKey }] })
+    }
+    case 'addBridge': {
+      const keys = [...new Set(action.keys)]
+      if (keys.length < 2) return dist
+      const t = edits(dist)
+      return withEdits(dist, { ...t, bridges: [...(t.bridges ?? []), { id: newId('br'), stripKey: action.stripKey, keys }] })
+    }
+    case 'removeBridge': {
+      const t = edits(dist)
+      if (!t.bridges?.some((b) => b.id === action.id)) return dist
+      return withEdits(dist, { ...t, bridges: t.bridges.filter((b) => b.id !== action.id) })
+    }
+    case 'nBridge': {
+      const strip = buildTerminalPlan(dist).find((st) => st.key === action.stripKey)
+      const keys = strip?.terminals.filter((x) => x.conductor === 'N').map((x) => x.key) ?? []
+      return reducer(dist, { type: 'addBridge', stripKey: action.stripKey, keys })
+    }
+    case 'placeStrip': {
+      const strip = buildTerminalPlan(dist).find((st) => st.key === action.stripKey)
+      if (!strip || allDevicesHaveStrip(dist, strip.key)) return dist
+      const template = stripTemplate(strip)
+      for (const field of dist.fields) {
+        for (const row of field.rows) {
+          const start = findFreeStart(row, template.widthTE)
+          if (start !== null) return insert(dist, row.id, { ...instantiate(dist, template, start), stripKey: strip.key, designation: strip.designation })
+        }
+      }
+      return dist
+    }
   }
+}
+
+function edits(dist: Distribution): TerminalEdits {
+  return dist.terminals ?? {}
+}
+
+function withEdits(dist: Distribution, terminals: TerminalEdits): Distribution {
+  return { ...dist, terminals }
+}
+
+function allDevicesHaveStrip(dist: Distribution, stripKey: string): boolean {
+  return dist.fields.some((f) => f.rows.some((r) => r.devices.some((d) => d.stripKey === stripKey)))
 }
 
 /** Minimale Prüfung importierter Daten. */

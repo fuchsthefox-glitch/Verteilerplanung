@@ -1,4 +1,5 @@
 import { createDistribution, isDistribution, reducer, type Action } from './distribution'
+import { renumber } from './designation'
 import { newId } from './id'
 import type { ControlRef, DeviceTemplate, Distribution } from './types'
 
@@ -72,7 +73,11 @@ function cloneDistribution(d: Distribution, name: string): Distribution {
             .filter((c) => c.deviceId)
         }
       }
-  return { ...d, id: newId('dist'), name, fields }
+  // Klemmenplan-Schlüssel enthalten Geräte-IDs
+  let terminals = d.terminals ? JSON.stringify(d.terminals) : undefined
+  if (terminals) for (const [from, to] of ids) terminals = terminals.split(from).join(to)
+  for (const f of fields) for (const r of f.rows) for (const dev of r.devices) if (dev.stripKey) dev.stripKey = ids.get(dev.stripKey) ?? dev.stripKey
+  return { ...d, id: newId('dist'), name, fields, terminals: terminals ? JSON.parse(terminals) : undefined }
 }
 
 export function projectReducer(p: Project, action: ProjectAction): Project {
@@ -132,13 +137,13 @@ function migrateDistribution(d: Distribution): Distribution {
         const c = dev.controlledBy as unknown
         if (c && !Array.isArray(c)) dev.controlledBy = [c as ControlRef]
       }
-  return d
+  return renumber(d)
 }
 
 /** Liest ein Projekt (Version 2) oder einen einzelnen Verteiler (Version 1, wird umgewandelt). */
 export function toProject(value: unknown): Project | null {
   const p = parseProject(value)
-  if (p) p.distributions.forEach(migrateDistribution)
+  if (p) p.distributions = p.distributions.map(migrateDistribution)
   return p
 }
 

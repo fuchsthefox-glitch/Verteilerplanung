@@ -52,6 +52,7 @@ export function DeviceLibrary({ customDevices, hiddenVendors, onToggleVendor, on
     </li>
   )
 
+  const searching = filter.trim() !== ''
   const match = (t: DeviceTemplate) => t.label.toLowerCase().includes(filter.trim().toLowerCase())
 
   return (
@@ -80,6 +81,21 @@ export function DeviceLibrary({ customDevices, hiddenVendors, onToggleVendor, on
           <ul>{customDevices.filter(match).map((t) => item(t, true))}</ul>
         </section>
       )}
+      {categories.map((cat) => {
+        const list = CATALOG.filter((t) => t.category === cat && match(t))
+        if (list.length === 0) return null
+        // Hauptgruppen aufklappbar; beim Suchen sind alle Treffer offen
+        return (
+          <details key={`${cat}-${searching}`} open={searching}>
+            <summary>
+              {CATEGORY_LABELS[cat]}
+              <span className="count">({list.length})</span>
+            </summary>
+            <ul>{list.map((t) => item(t, false))}</ul>
+          </details>
+        )
+      })}
+
       {VENDOR_CATALOGS.map(({ vendor, devices }) => {
         const shown = !hiddenVendors.includes(vendor)
         const list = devices.filter(match)
@@ -92,16 +108,6 @@ export function DeviceLibrary({ customDevices, hiddenVendors, onToggleVendor, on
               </label>
             </h3>
             {shown && list.length > 0 && <ul>{list.map((t) => item(t, false))}</ul>}
-          </section>
-        )
-      })}
-      {categories.map((cat) => {
-        const list = CATALOG.filter((t) => t.category === cat && match(t))
-        if (list.length === 0) return null
-        return (
-          <section key={cat}>
-            <h3>{CATEGORY_LABELS[cat]}</h3>
-            <ul>{list.map((t) => item(t, false))}</ul>
           </section>
         )
       })}

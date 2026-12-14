@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS } from '../model/catalog'
+import { CATEGORY_LABELS, DESIGNATION_PREFIX } from '../model/catalog'
 import type { Action, DevicePatch } from '../model/distribution'
 import { allDevices, locateDevice, totalTE } from '../model/layout'
 import { actuatorOptions, buildTopology, feederOptions, isActuator, phaseCount, PHASES } from '../model/topology'
@@ -116,8 +116,16 @@ export function PropertiesPanel({ dist, selectedId, dispatch, onDeselect }: Prop
       </p>
       <label>
         BMK
-        <input value={device.designation} onChange={(e) => update({ designation: e.target.value })} />
+        <input
+          value={device.designation}
+          onChange={(e) => update({ designation: e.target.value, designationManual: e.target.value.trim() !== '' })}
+        />
       </label>
+      {device.designationManual && (device.spec.designationPrefix ?? DESIGNATION_PREFIX[device.spec.category]) === 'F' && (
+        <button type="button" className="link" onClick={() => update({ designation: '', designationManual: false })}>
+          BMK automatisch vergeben
+        </button>
+      )}
       <label>
         Stromkreis / Verbraucher
         <input

@@ -7,6 +7,7 @@ export const CATEGORY_LABELS: Record<DeviceCategory, string> = {
   rcbo: 'FI/LS-Schalter (RCBO)',
   uess: 'Überspannungsschutz (SPD)',
   schuetz: 'Schütze / Relais',
+  zaehler: 'Zwischenzähler',
   klemme: 'Klemmen',
   leerfeld: 'Leerfelder',
   knx: 'KNX (Bussystem)',
@@ -21,6 +22,7 @@ export const DESIGNATION_PREFIX: Record<DeviceCategory, string> = {
   rcbo: 'F',
   uess: 'F',
   schuetz: 'Q',
+  zaehler: 'P',
   klemme: 'X',
   leerfeld: '',
   knx: 'K',
@@ -52,6 +54,13 @@ export const CATALOG: DeviceTemplate[] = [
 
   { id: 'k-25-4s', category: 'schuetz', label: 'Installationsschütz 25 A 4 S', widthTE: 2, poles: '4', ratedCurrentA: 25 },
   { id: 'stoss-16-1s', category: 'schuetz', label: 'Stromstoßschalter 16 A 1 S', widthTE: 1, poles: '1', ratedCurrentA: 16 },
+
+  // Zwischenzähler (MID), direkte Messung oder Wandlermessung …/5 A
+  { id: 'zz-1p-d-45', category: 'zaehler', label: 'Zwischenzähler 1-phasig direkt 45 A', widthTE: 1, ratedCurrentA: 45, meterMeasurement: 'direkt', meterPhases: 1 },
+  { id: 'zz-3p-d-65', category: 'zaehler', label: 'Zwischenzähler Drehstrom direkt 65 A', widthTE: 4, ratedCurrentA: 65, meterMeasurement: 'direkt', meterPhases: 3 },
+  { id: 'zz-3p-d-100', category: 'zaehler', label: 'Zwischenzähler Drehstrom direkt 100 A', widthTE: 4, ratedCurrentA: 100, meterMeasurement: 'direkt', meterPhases: 3 },
+  { id: 'zz-1p-w', category: 'zaehler', label: 'Zwischenzähler 1-phasig Wandler …/5 A', widthTE: 2, meterMeasurement: 'wandler', meterPhases: 1 },
+  { id: 'zz-3p-w', category: 'zaehler', label: 'Zwischenzähler Drehstrom Wandler …/5 A', widthTE: 4, meterMeasurement: 'wandler', meterPhases: 3 },
 
   { id: 'x-pe-n-4', category: 'klemme', label: 'N/PE-Klemmblock 4 TE', widthTE: 4 },
   { id: 'x-1', category: 'klemme', label: 'Reihenklemme 1 TE', widthTE: 1 },
@@ -123,8 +132,10 @@ export function shortLabel(spec: DeviceSpec): string {
       return `SPD ${spec.spdClass}`
     case 'schuetz':
       return `${spec.ratedCurrentA}A`
+    case 'zaehler':
+      return `kWh ${spec.meterMeasurement === 'wandler' ? 'W/5A' : `${spec.ratedCurrentA ?? ''}A`}`
     case 'klemme':
-      return 'Klemme'
+      return /(\d+) Klemmen/.exec(spec.label)?.[0] ?? 'Klemme'
     case 'leerfeld':
       return ''
     case 'knx':

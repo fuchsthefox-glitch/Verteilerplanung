@@ -14,6 +14,7 @@ export type DeviceCategory =
   | 'rcbo'
   | 'uess'
   | 'schuetz'
+  | 'zaehler'
   | 'klemme'
   | 'leerfeld'
   | 'knx'
@@ -67,6 +68,10 @@ export interface DeviceSpec {
   busSupplyMA?: number
   /** Abweichender Kennbuchstabe für das BMK, z. B. "G" für Spannungsversorgungen. */
   designationPrefix?: string
+  /** Zähler: direkte Messung oder über Stromwandler (…/5 A). */
+  meterMeasurement?: 'direkt' | 'wandler'
+  /** Zähler: einphasig oder Drehstrom. */
+  meterPhases?: 1 | 3
   /** Hersteller, nur bei Einträgen aus Herstellerkatalogen. */
   vendor?: string
 }
@@ -101,6 +106,8 @@ export interface PlacedDevice {
   startTE: number
   /** Betriebsmittelkennzeichen, z. B. "-F1". */
   designation: string
+  /** BMK von Hand vergeben: wird bei der automatischen Nummerierung nicht überschrieben. */
+  designationManual?: boolean
   circuit: Circuit
   /** Vorgeschaltetes Gerät (Hauptschalter oder RCD). Fehlt es, wird es automatisch bestimmt. */
   feedFromId?: string
@@ -108,6 +115,8 @@ export interface PlacedDevice {
   phase?: Phase
   /** Aktorkanäle, über die der Stromkreis geschaltet wird (ein LS kann mehrere Kanäle versorgen). */
   controlledBy?: ControlRef[]
+  /** Klemmleiste aus dem Klemmenplan, die dieses Gerät im Aufbau darstellt. */
+  stripKey?: string
 }
 
 export interface ControlRef {
@@ -140,6 +149,40 @@ export interface Distribution {
   fields: Field[]
   /** Netzsystem der Einspeisung, Standard TN-S. */
   network?: NetworkSystem
+  /** Änderungen am automatisch erzeugten Klemmenplan. */
+  terminals?: TerminalEdits
+}
+
+/** Bearbeitungen des Klemmenplans; die Grundbelegung wird immer aus dem Verteiler erzeugt. */
+export interface TerminalEdits {
+  /** Geänderte oder entfernte automatische Klemmen, Schlüssel = Klemmenschlüssel. */
+  changed?: Record<string, TerminalPatch & { removed?: boolean }>
+  /** Von Hand hinzugefügte Klemmen. */
+  extra?: ExtraTerminal[]
+  bridges?: TerminalBridge[]
+}
+
+export interface TerminalPatch {
+  /** Klemmenbezeichnung, Standard: fortlaufende Nummer. */
+  label?: string
+  /** Leiter, z. B. "L1", "N", "PE". */
+  conductor?: string
+  /** Ziel außen (Verbraucher, Leitung). */
+  target?: string
+}
+
+export interface ExtraTerminal extends TerminalPatch {
+  key: string
+  stripKey: string
+  /** Steht hinter dieser Klemme; fehlt sie, am Ende der Leiste. */
+  afterKey?: string
+}
+
+/** Brücke über zwei oder mehr Klemmen einer Leiste. */
+export interface TerminalBridge {
+  id: string
+  stripKey: string
+  keys: string[]
 }
 
 /** Zielposition für ein Gerät. */
