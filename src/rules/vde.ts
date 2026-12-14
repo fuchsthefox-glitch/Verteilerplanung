@@ -1,6 +1,8 @@
 import { allDevices } from '../model/layout'
 import { buildTopology, phaseCount, type CircuitNode, type Topology } from '../model/topology'
 import type { Distribution, Phase } from '../model/types'
+import { buildTerminalPlan } from '../model/terminals'
+import { formatMm2, ratedCurrent } from '../model/terminalTypes'
 import { ampacity } from './ampacity'
 import type { Finding, Rule } from './types'
 
@@ -268,6 +270,25 @@ export const aktorkanaele: Rule = {
   },
 }
 
+export const klemmen: Rule = {
+  id: 'klemmen',
+  normReference: 'DIN EN 60947-7-1',
+  title: 'Klemmen passend zur Absicherung',
+  check: (d) =>
+    buildTerminalPlan(d).flatMap((strip) =>
+      strip.terminals
+        .filter((t) => t.overloaded)
+        .map((t) =>
+          f(
+            'klemmen',
+            'warnung',
+            `${strip.designation}:${t.label} (${formatMm2(t.crossSectionMm2)}, ${fmt(ratedCurrent(t.crossSectionMm2) ?? 0)} A) ist kleiner als die Absicherung ${t.protectionA} A.`,
+            t.deviceId ? [t.deviceId] : [],
+          ),
+        ),
+    ),
+}
+
 export const VDE_RULES: Rule[] = [
   leitungsschutz,
   spannungsfall,
@@ -280,6 +301,7 @@ export const VDE_RULES: Rule[] = [
   phasenSymmetrie,
   knxBusstrom,
   aktorkanaele,
+  klemmen,
 ]
 
 export function checkDistribution(dist: Distribution): Finding[] {
