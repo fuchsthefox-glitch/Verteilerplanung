@@ -24,6 +24,26 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: /-P1/ })).toBeInTheDocument()
   })
 
+  it('zeigt den Klemmenplan und bearbeitet Klemmen und Brücken', () => {
+    render(<App initial={createDistribution({ fields: 1, rowsPerField: 2 })} />)
+    for (const name of ['Hauptschalter 4-polig 63 A', 'RCD 4-polig 40 A 30 mA Typ A', 'LS 1-polig B16', 'LS 1-polig B10'])
+      fireEvent.doubleClick(screen.getByText(name))
+    fireEvent.click(screen.getByRole('tab', { name: 'Klemmenplan' }))
+    expect(screen.getByRole('img', { name: 'Klemmenplan' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Klemme -X1:1' }))
+    fireEvent.change(screen.getByLabelText('Ziel außen'), { target: { value: 'Küche' } })
+    expect(screen.getAllByText('Küche').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Klemme -X1:2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Klemme -X1:5' }), { ctrlKey: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Brücke setzen' }))
+    expect(screen.getByRole('button', { name: 'Brücke -X1 2-5' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Klemme -X1:6' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Klemme entfernen' }))
+    expect(screen.queryByRole('button', { name: 'Klemme -X1:6' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Im Aufbau setzen' }))
+    expect(screen.getByText('im Aufbau gesetzt')).toBeInTheDocument()
+  })
+
   it('setzt ein Gerät per Drag-and-drop auf eine Reihe', () => {
     render(<App initial={createDistribution({ fields: 1, rowsPerField: 2 })} />)
     fireEvent.dragStart(screen.getByText('LS 1-polig B16'))

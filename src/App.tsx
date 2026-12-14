@@ -5,6 +5,7 @@ import { CircuitList } from './components/CircuitList'
 import { DeviceLibrary } from './components/DeviceLibrary'
 import type { DragPayload } from './components/drag'
 import { PropertiesPanel } from './components/PropertiesPanel'
+import { TerminalPlan } from './components/TerminalPlan'
 import type { Action } from './model/distribution'
 import { findFreeStart } from './model/layout'
 import { activeDistribution, createProject, projectReducer, toProject, type Project } from './model/project'
@@ -15,12 +16,13 @@ import type { PlanMode } from './schematic/layout'
 import { PlanView } from './schematic/PlanView'
 import { loadProject, saveProject } from './storage'
 
-type View = 'aufbau' | PlanMode | 'liste' | 'pruefung'
+type View = 'aufbau' | PlanMode | 'klemmen' | 'liste' | 'pruefung'
 
 const VIEWS: { id: View; label: string }[] = [
   { id: 'aufbau', label: 'Aufbau' },
   { id: 'einpolig', label: 'Übersicht einpolig' },
   { id: 'allpolig', label: 'Stromlauf allpolig' },
+  { id: 'klemmen', label: 'Klemmenplan' },
   { id: 'liste', label: 'Stromkreisliste' },
   { id: 'pruefung', label: 'Prüfung' },
 ]
@@ -43,6 +45,7 @@ export default function App({ initial }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [view, setView] = useState<View>('aufbau')
+  const [date] = useState(() => new Date().toLocaleDateString('de-DE'))
   const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => saveProject(project), [project])
@@ -209,10 +212,14 @@ export default function App({ initial }: Props) {
           <CheckView dist={dist} findings={findings} onSelect={setSelectedId} />
         ) : view === 'liste' ? (
           <CircuitList dist={dist} projectName={project.name} selectedId={selectedId} onSelect={setSelectedId} />
+        ) : view === 'klemmen' ? (
+          <TerminalPlan dist={dist} projectName={project.name} date={date} dispatch={dispatch} />
         ) : (
           <PlanView dist={dist} mode={view} selectedId={selectedId} onSelect={setSelectedId} />
         )}
-        <PropertiesPanel dist={dist} selectedId={selectedId} dispatch={dispatch} onDeselect={() => setSelectedId(null)} />
+        {view !== 'klemmen' && (
+          <PropertiesPanel dist={dist} selectedId={selectedId} dispatch={dispatch} onDeselect={() => setSelectedId(null)} />
+        )}
       </div>
     </div>
   )

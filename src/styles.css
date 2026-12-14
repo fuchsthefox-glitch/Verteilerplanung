@@ -213,3 +213,11 @@ table.channels .hint { margin: 0; }
 .library summary { cursor: pointer; font-size: 13px; padding: 6px 2px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; border-bottom: 1px solid var(--border); }
 .library summary:hover { color: inherit; }
 .library summary .count { font-weight: normal; margin-left: 4px; }
+
+.strip-actions { display: flex; flex-direction: column; gap: 4px; }
+.strip-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.strip-row .hint { margin: 0; }
+.strip-warn { color: #b71c1c; font-size: 12px; }
+.terminal, .bridge { cursor: pointer; }
+.terminal:hover rect { stroke-width: 2; }
+.props .button-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }

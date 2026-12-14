@@ -6,7 +6,7 @@ Normen (DIN VDE 0100 ff., DIN 43880 für das TE-Raster), nicht ein Herstellerkat
 ## Stand
 
 - Verteiler mit Feldern und Reihen (Hutschienen); Reihenbreite je Reihe frei wählbar, nach oben unbegrenzt (Start: 12 TE)
-- Generischer Gerätekatalog: Hauptschalter, LS, RCD, RCBO, SPD, Schütze, Klemmen, Leerfelder
+- Generischer Gerätekatalog in aufklappbaren Gruppen: Hauptschalter, LS, RCD, RCBO, SPD, Schütze, Zwischenzähler (direkt und Wandler …/5 A, BMK `-P`), Klemmen, Leerfelder
 - Bestückung per Drag-and-drop (oder Doppelklick = erste freie Stelle), Geräte verschiebbar
 - Kollisionsprüfung im TE-Raster, automatische BMK (`-Q1`, `-F1`, `-X1` …); Schutzgeräte hinter einem RCD tragen dessen Nummer (`-F1.1`, `-F1.2` …), von Hand vergebene BMK bleiben erhalten
 - Stromkreisdaten je Gerät (Bezeichnung, Querschnitt, Länge) als Basis für spätere VDE-Prüfungen
@@ -19,6 +19,7 @@ Normen (DIN VDE 0100 ff., DIN 43880 für das TE-Raster), nicht ein Herstellerkat
 - **Mehrere Verteiler pro Projekt** (anlegen, duplizieren, löschen), Projekt als JSON speichern/öffnen
 - **Eigene Geräte** mit generischen Kenndaten anlegen, bearbeiten, löschen; Katalogsuche
 - **Stromkreisliste** je Verteiler, druckbar
+- **Klemmenplan** als Zeichnung, automatisch erzeugt: je FI eine Klemmleiste, je Abgang L/N/PE (Drehstrom L1–L3/N/PE), je Aktorkanal eigene Klemmen. Bearbeitbar: Klemmen hinzufügen, entfernen, umbenennen, Leiter und Ziel ändern, Brücken (N-Brücke per Klick). Klemmleisten lassen sich im Aufbau setzen und belegen dort Platz (5,2 mm je Klemme + 20 mm Endplatte/Endhalter, aufgerundet auf TE)
 - **KNX** (offener Standard): Spannungsversorgung, Schalt-/Jalousie-/Dimm-/Heizungsaktoren, Binäreingang, Schnittstellen; Prüfung des Busstroms
 - **Aktorkanäle mit Stromkreisen verknüpfen**: ein Stromkreis kann mehrere Kanäle versorgen (je Kanal eigener Verbraucher und Abgang im Plan), Anzeige im Plan, in der Stromkreisliste und als Kanalübersicht am Aktor; Prüfung auf Doppelbelegung und zu schwache Kanäle
 - **Smart-Home-Steuerung** neutral (Zentrale, Erweiterungen) und optionaler, abschaltbarer **Herstellerkatalog Loxone** (Maße nach Datenblatt)

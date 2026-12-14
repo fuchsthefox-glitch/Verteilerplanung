@@ -73,7 +73,11 @@ function cloneDistribution(d: Distribution, name: string): Distribution {
             .filter((c) => c.deviceId)
         }
       }
-  return { ...d, id: newId('dist'), name, fields }
+  // Klemmenplan-Schlüssel enthalten Geräte-IDs
+  let terminals = d.terminals ? JSON.stringify(d.terminals) : undefined
+  if (terminals) for (const [from, to] of ids) terminals = terminals.split(from).join(to)
+  for (const f of fields) for (const r of f.rows) for (const dev of r.devices) if (dev.stripKey) dev.stripKey = ids.get(dev.stripKey) ?? dev.stripKey
+  return { ...d, id: newId('dist'), name, fields, terminals: terminals ? JSON.parse(terminals) : undefined }
 }
 
 export function projectReducer(p: Project, action: ProjectAction): Project {

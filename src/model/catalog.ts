@@ -135,7 +135,7 @@ export function shortLabel(spec: DeviceSpec): string {
     case 'zaehler':
       return `kWh ${spec.meterMeasurement === 'wandler' ? 'W/5A' : `${spec.ratedCurrentA ?? ''}A`}`
     case 'klemme':
-      return 'Klemme'
+      return /(\d+) Klemmen/.exec(spec.label)?.[0] ?? 'Klemme'
     case 'leerfeld':
       return ''
     case 'knx':
