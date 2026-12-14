@@ -2,7 +2,8 @@ import { useMemo, useRef, useState } from 'react'
 import type { Action } from '../model/distribution'
 import { allDevices } from '../model/layout'
 import { buildTerminalPlan, type Terminal, type TerminalStrip } from '../model/terminals'
-import type { Distribution } from '../model/types'
+import { crossSectionFor, formatMm2, ratedCurrent, TERMINAL_KIND_IDS, TERMINAL_KINDS, type TerminalKind } from '../model/terminalTypes'
+import type { Distribution, TerminalPatch } from '../model/types'
 
 interface Props {
   dist: Distribution
@@ -191,6 +192,40 @@ export function TerminalPlan({ dist, projectName, date, dispatch }: Props) {
               <input value={one.t.conductor} placeholder="z. B. L1, N, PE" onChange={(e) => dispatch({ type: 'editTerminal', key: one.t.key, patch: { conductor: e.target.value } })} />
             </label>
             <label>
+              Klemmentyp
+              <select value={one.t.kind} onChange={(e) => dispatch({ type: 'editTerminal', key: one.t.key, patch: { kind: e.target.value as TerminalKind } })}>
+                {TERMINAL_KIND_IDS.map((k) => (
+                  <option key={k} value={k}>
+                    {TERMINAL_KINDS[k].label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Querschnitt
+              <select
+                value={one.t.crossSectionAuto ? '' : String(one.t.crossSectionMm2)}
+                onChange={(e) =>
+                  dispatch({ type: 'editTerminal', key: one.t.key, patch: { crossSectionMm2: e.target.value ? Number(e.target.value) : undefined } })
+                }
+              >
+                <option value="">
+                  Aus Absicherung ({formatMm2(crossSectionFor(one.t.protectionA, undefined, one.t.kind))}
+                  {one.t.protectionA ? ` bei ${one.t.protectionA} A` : ''})
+                </option>
+                {TERMINAL_KINDS[one.t.kind].crossSections.map((mm2) => (
+                  <option key={mm2} value={mm2}>
+                    {formatMm2(mm2)} ({String(ratedCurrent(mm2)).replace('.', ',')} A)
+                  </option>
+                ))}
+              </select>
+            </label>
+            {one.t.overloaded && (
+              <p className="strip-warn">
+                Klemme {formatMm2(one.t.crossSectionMm2)} ({String(ratedCurrent(one.t.crossSectionMm2)).replace('.', ',')} A) ist kleiner als die Absicherung {one.t.protectionA} A.
+              </p>
+            )}
+            <label>
               Ziel außen
               <input value={one.t.target} placeholder="Verbraucher / Leitung" onChange={(e) => dispatch({ type: 'editTerminal', key: one.t.key, patch: { target: e.target.value } })} />
             </label>
@@ -213,6 +248,9 @@ export function TerminalPlan({ dist, projectName, date, dispatch }: Props) {
         ) : sel.length > 1 ? (
           <>
             <h2>{sel.length} Klemmen gewählt</h2>
+            <MultiEdit
+              onChange={(patch) => dispatch({ type: 'editTerminals', keys: selected, patch })}
+            />
             {selStrip ? (
               <button
                 type="button"
@@ -301,22 +339,27 @@ function StripDrawing({ g, selected, bridgeId, onTerminal, onBridge }: StripProp
             className="terminal"
             onClick={(e) => onTerminal(t, e.ctrlKey || e.metaKey || e.shiftKey)}
           >
-            <rect x={x} y={termTop} width={KW} height={KH} fill={fill(t.conductor)} stroke={isSel ? '#d32f2f' : '#333'} strokeWidth={isSel ? 2.5 : 1} />
+            <rect x={x} y={termTop} width={KW} height={KH} fill={fill(t.conductor)} stroke={isSel || t.overloaded ? '#d32f2f' : '#333'} strokeWidth={isSel ? 2.5 : t.overloaded ? 1.8 : 1} />
+            {TERMINAL_KINDS[t.kind].levels > 1 && <line x1={x + 2} y1={termTop + 3} x2={x + KW - 2} y2={termTop + 3} stroke="#6a1b9a" strokeWidth={2} />}
+            {t.kind === 'sicherung' && <rect x={x + 7} y={termTop + KH - 24} width={KW - 14} height={8} fill="#fff" stroke="#333" />}
             <circle cx={x + KW / 2} cy={termTop + 10} r={4} fill="#fff" stroke="#333" />
             <circle cx={x + KW / 2} cy={termTop + KH - 10} r={4} fill="#fff" stroke="#333" />
             <rect x={x + 3} y={termTop + KH / 2 - 13} width={KW - 6} height={26} fill="#fff" opacity={0.85} />
             <text x={x + KW / 2} y={termTop + KH / 2 - 2} fontSize={10} fontWeight="bold" textAnchor="middle">
               {t.label}
             </text>
-            <text x={x + KW / 2} y={termTop + KH / 2 + 10} fontSize={8} textAnchor="middle">
+            <text x={x + KW / 2} y={termTop + KH / 2 + 9} fontSize={8} textAnchor="middle">
               {t.conductor}
+            </text>
+            <text x={x + KW / 2} y={termTop + KH + 16} fontSize={7} textAnchor="middle" fill={t.overloaded ? '#d32f2f' : '#555'}>
+              {String(t.crossSectionMm2).replace('.', ',')}
             </text>
             {/* Ziel innen oben, Ziel außen unten, senkrecht */}
             <text transform={`translate(${x + KW / 2 + 3} ${bridgeTop - 4}) rotate(-90)`} fontSize={9} fill={t.edited ? '#1565c0' : '#000'}>
               {t.internal}
             </text>
             <line x1={x + KW / 2} y1={termTop + KH} x2={x + KW / 2} y2={termTop + KH + 6} stroke="#333" />
-            <text transform={`translate(${x + KW / 2 + 3} ${termTop + KH + 8}) rotate(90)`} fontSize={9} fill={t.edited ? '#1565c0' : '#000'}>
+            <text transform={`translate(${x + KW / 2 + 3} ${termTop + KH + 22}) rotate(90)`} fontSize={9} fill={t.edited ? '#1565c0' : '#000'}>
               {t.target}
             </text>
           </g>
@@ -341,5 +384,38 @@ function StripDrawing({ g, selected, bridgeId, onTerminal, onBridge }: StripProp
         )
       })}
     </g>
+  )
+}
+
+function MultiEdit({ onChange }: { onChange: (patch: TerminalPatch) => void }) {
+  return (
+    <>
+      <label>
+        Klemmentyp für alle
+        <select value="" onChange={(e) => e.target.value && onChange({ kind: e.target.value as TerminalKind })}>
+          <option value="">– ändern –</option>
+          {TERMINAL_KIND_IDS.map((k) => (
+            <option key={k} value={k}>
+              {TERMINAL_KINDS[k].label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Querschnitt für alle
+        <select
+          value=""
+          onChange={(e) => e.target.value && onChange({ crossSectionMm2: e.target.value === 'auto' ? undefined : Number(e.target.value) })}
+        >
+          <option value="">– ändern –</option>
+          <option value="auto">Aus Absicherung</option>
+          {[1.5, 2.5, 4, 6, 10, 16, 35].map((mm2) => (
+            <option key={mm2} value={mm2}>
+              {formatMm2(mm2)}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
   )
 }

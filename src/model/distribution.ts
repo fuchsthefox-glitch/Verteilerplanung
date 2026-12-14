@@ -50,6 +50,7 @@ export type Action =
   | { type: 'setRowWidth'; fieldId: string; rowId: string; widthTE: number }
   | { type: 'load'; distribution: Distribution }
   | { type: 'editTerminal'; key: string; patch: TerminalPatch }
+  | { type: 'editTerminals'; keys: string[]; patch: TerminalPatch }
   | { type: 'removeTerminal'; key: string }
   | { type: 'restoreTerminals'; stripKey: string }
   | { type: 'addTerminal'; stripKey: string; afterKey?: string }
@@ -201,6 +202,8 @@ function baseReducer(dist: Distribution, action: Action): Distribution {
       }
       return withEdits(dist, { ...t, changed: { ...t.changed, [action.key]: { ...t.changed?.[action.key], ...action.patch } } })
     }
+    case 'editTerminals':
+      return action.keys.reduce((d, key) => baseReducer(d, { type: 'editTerminal', key, patch: action.patch }), dist)
     case 'removeTerminal': {
       const t = edits(dist)
       const bridges = t.bridges?.map((b) => ({ ...b, keys: b.keys.filter((k) => k !== action.key) })).filter((b) => b.keys.length >= 2)

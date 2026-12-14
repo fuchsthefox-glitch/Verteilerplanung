@@ -7,6 +7,8 @@
  * Hersteller- oder Artikelbezüge.
  */
 
+import type { TerminalKind } from './terminalTypes'
+
 export type DeviceCategory =
   | 'hauptschalter'
   | 'ls'
@@ -169,6 +171,10 @@ export interface TerminalPatch {
   conductor?: string
   /** Ziel außen (Verbraucher, Leitung). */
   target?: string
+  /** Klemmentyp, Standard nach Leiter (PE, N-Trennklemme, Durchgangsklemme). */
+  kind?: TerminalKind
+  /** Querschnitt in mm², Standard aus der Absicherung. */
+  crossSectionMm2?: number
 }
 
 export interface ExtraTerminal extends TerminalPatch {

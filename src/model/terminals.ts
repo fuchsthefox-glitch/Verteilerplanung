@@ -1,5 +1,6 @@
 import { buildTopology, type CircuitNode, type Conductor } from './topology'
 import { canPlace } from './layout'
+import { crossSectionFor, defaultKind, ratedCurrent, terminalWidthMm, TERMINAL_KINDS, type TerminalKind } from './terminalTypes'
 import type { DeviceTemplate, Distribution, PlacedDevice, TerminalEdits } from './types'
 
 /**
@@ -9,8 +10,6 @@ import type { DeviceTemplate, Distribution, PlacedDevice, TerminalEdits } from '
  */
 
 export const DIRECT_STRIP = 'direkt'
-/** Breite einer Durchgangs- bzw. PE-Klemme 2,5 mm² in mm. */
-export const TERMINAL_WIDTH_MM = 5.2
 /** Endplatte und zwei Endhalter in mm. */
 export const STRIP_END_MM = 20
 const TE_MM = 17.5
@@ -29,7 +28,17 @@ export interface Terminal {
   /** Gerät, das die Klemme speist (nur automatische Klemmen). */
   deviceId?: string
   edited: boolean
+  kind: TerminalKind
+  crossSectionMm2: number
+  /** Querschnitt aus der Absicherung abgeleitet (nicht von Hand gesetzt). */
+  crossSectionAuto: boolean
+  /** Bemessungsstrom der Absicherung, falls bekannt. */
+  protectionA?: number
+  /** Bemessungsstrom der Klemme kleiner als die Absicherung. */
+  overloaded: boolean
 }
+
+type Base = Pick<Terminal, 'key' | 'conductor' | 'internal' | 'target' | 'auto' | 'deviceId' | 'protectionA'> & { cableMm2?: number }
 
 export interface Bridge {
   id: string
@@ -59,8 +68,21 @@ function isOutgoing(node: CircuitNode): boolean {
   return (c === 'ls' || c === 'rcbo' || c === 'schuetz') && node.children.length === 0
 }
 
-export function stripWidthTE(terminalCount: number): number {
-  return Math.max(1, Math.ceil((terminalCount * TERMINAL_WIDTH_MM + STRIP_END_MM) / TE_MM))
+/** Breite der Klemmen in mm; mehrstöckige Klemmen teilen sich ein Gehäuse. */
+export function terminalsWidthMm(terminals: Pick<Terminal, 'kind' | 'crossSectionMm2'>[]): number {
+  let mm = 0
+  for (let i = 0; i < terminals.length; ) {
+    const t = terminals[i]
+    let n = 1
+    while (n < TERMINAL_KINDS[t.kind].levels && terminals[i + n]?.kind === t.kind) n += 1
+    mm += Math.max(...terminals.slice(i, i + n).map((x) => terminalWidthMm(x.kind, x.crossSectionMm2)))
+    i += n
+  }
+  return mm
+}
+
+export function stripWidthTE(widthMm: number): number {
+  return Math.max(1, Math.ceil((widthMm + STRIP_END_MM) / TE_MM))
 }
 
 export function buildTerminalPlan(dist: Distribution): TerminalStrip[] {
@@ -70,7 +92,7 @@ export function buildTerminalPlan(dist: Distribution): TerminalStrip[] {
 
   // Leisten in Leserichtung der RCDs, Leiste ohne RCD zuletzt
   const order: { key: string; feeder: string }[] = []
-  const auto = new Map<string, Omit<Terminal, 'number' | 'label' | 'edited'>[]>()
+  const auto = new Map<string, Base[]>()
   for (const node of topo.nodes.values()) {
     if (node.device.spec.category === 'rcd') {
       order.push({ key: node.device.id, feeder: `FI ${node.device.designation}` })
@@ -100,6 +122,8 @@ export function buildTerminalPlan(dist: Distribution): TerminalStrip[] {
           target,
           auto: true,
           deviceId: node.device.id,
+          protectionA: node.device.spec.ratedCurrentA,
+          cableMm2: node.device.circuit.cableCrossSectionMm2,
         })
       }
     })
@@ -107,13 +131,13 @@ export function buildTerminalPlan(dist: Distribution): TerminalStrip[] {
   const strips: TerminalStrip[] = []
   for (const { key, feeder } of order) {
     let removedCount = 0
-    const list: Omit<Terminal, 'number' | 'label' | 'edited'>[] = []
+    const list: Base[] = []
     for (const t of auto.get(key)!) {
       if (changed[t.key]?.removed) removedCount += 1
       else list.push(t)
     }
     for (const x of (edits.extra ?? []).filter((e) => e.stripKey === key)) {
-      const t = { key: x.key, conductor: x.conductor ?? '', internal: '', target: x.target ?? '', auto: false }
+      const t: Base = { key: x.key, conductor: x.conductor ?? '', internal: '', target: x.target ?? '', auto: false }
       const at = x.afterKey ? list.findIndex((e) => e.key === x.afterKey) : -1
       if (at >= 0) list.splice(at + 1, 0, t)
       else list.push(t)
@@ -121,13 +145,25 @@ export function buildTerminalPlan(dist: Distribution): TerminalStrip[] {
     if (list.length === 0) continue
     const terminals: Terminal[] = list.map((t, i) => {
       const c = t.auto ? changed[t.key] : (edits.extra ?? []).find((e) => e.key === t.key)
+      const conductor = (t.auto && c?.conductor) || t.conductor
+      const kind = c?.kind ?? defaultKind(conductor)
+      const autoMm2 = crossSectionFor(t.protectionA, t.cableMm2, kind)
+      const crossSectionMm2 = c?.crossSectionMm2 ?? autoMm2
+      const { cableMm2: _cable, ...rest } = t
       return {
-        ...t,
+        ...rest,
         number: i + 1,
         label: c?.label || String(i + 1),
-        conductor: (t.auto && c?.conductor) || t.conductor,
+        conductor,
         target: c?.target ?? t.target,
-        edited: t.auto && !!c && (c.label !== undefined || c.conductor !== undefined || c.target !== undefined),
+        kind,
+        crossSectionMm2,
+        crossSectionAuto: c?.crossSectionMm2 === undefined,
+        overloaded: t.protectionA !== undefined && (ratedCurrent(crossSectionMm2) ?? Infinity) < t.protectionA,
+        edited:
+          t.auto &&
+          !!c &&
+          (c.label !== undefined || c.conductor !== undefined || c.target !== undefined || c.kind !== undefined || c.crossSectionMm2 !== undefined),
       }
     })
     const pos = new Map(terminals.map((t, i) => [t.key, i]))
@@ -135,7 +171,7 @@ export function buildTerminalPlan(dist: Distribution): TerminalStrip[] {
       .filter((b) => b.stripKey === key)
       .map((b) => ({ id: b.id, keys: b.keys.filter((k) => pos.has(k)), indices: b.keys.flatMap((k) => (pos.has(k) ? [pos.get(k)!] : [])).sort((a, c) => a - c) }))
       .filter((b) => b.indices.length >= 2)
-    strips.push({ key, designation: '', feeder, terminals, bridges, removedCount, widthTE: stripWidthTE(terminals.length) })
+    strips.push({ key, designation: '', feeder, terminals, bridges, removedCount, widthTE: stripWidthTE(terminalsWidthMm(terminals)) })
   }
   strips.forEach((s, i) => (s.designation = `-X${i + 1}`))
   return strips

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { findTemplate } from '../model/catalog'
 import { createDistribution, reducer, type DevicePatch } from '../model/distribution'
 import { allDevices } from '../model/layout'
+import { buildTerminalPlan } from '../model/terminals'
 import { buildTopology } from '../model/topology'
 import type { Distribution } from '../model/types'
 import { ampacity } from './ampacity'
@@ -81,5 +82,14 @@ describe('VDE-Prüfung', () => {
     let d = build(['hs-4p-63', 'spd-t2-3n', 'rcd-4p-40-30-a', 'ls-1p-b16', 'ls-1p-b16', 'ls-1p-b16'])
     for (const b of ['-F2.1', '-F2.2', '-F2.3']) d = patch(d, b, { circuit: { cableCrossSectionMm2: 2.5 } })
     expect(rules(d)).toEqual(['rcd-aufteilung:info'])
+  })
+
+  it('warnt bei Klemme kleiner als die Absicherung', () => {
+    let d = build(['hs-4p-63', 'spd-t2-3n', 'rcd-4p-40-30-a', 'ls-3p-c32'])
+    d = patch(d, '-F2.1', { circuit: { cableCrossSectionMm2: 6 } })
+    expect(rules(d)).toEqual([])
+    const strip = buildTerminalPlan(d)[0]
+    d = reducer(d, { type: 'editTerminal', key: strip.terminals[0].key, patch: { crossSectionMm2: 2.5 } })
+    expect(rules(d)).toEqual(['klemmen:warnung'])
   })
 })
