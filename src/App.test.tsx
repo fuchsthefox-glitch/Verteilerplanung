@@ -14,6 +14,16 @@ describe('App', () => {
     expect(screen.getByLabelText('Feld 2')).toBeInTheDocument()
   })
 
+  it('zeigt die Gerätegruppen aufklappbar und öffnet sie beim Suchen', () => {
+    render(<App initial={createDistribution({ fields: 1, rowsPerField: 1 })} />)
+    const group = screen.getByText('Zwischenzähler').closest('details')!
+    expect(group.open).toBe(false)
+    fireEvent.change(screen.getByLabelText('Geräte suchen'), { target: { value: 'wandler' } })
+    expect(screen.getByText('Zwischenzähler').closest('details')!.open).toBe(true)
+    fireEvent.doubleClick(screen.getByText('Zwischenzähler Drehstrom Wandler …/5 A'))
+    expect(screen.getByRole('button', { name: /-P1/ })).toBeInTheDocument()
+  })
+
   it('setzt ein Gerät per Drag-and-drop auf eine Reihe', () => {
     render(<App initial={createDistribution({ fields: 1, rowsPerField: 2 })} />)
     fireEvent.dragStart(screen.getByText('LS 1-polig B16'))

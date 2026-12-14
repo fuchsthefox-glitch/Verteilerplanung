@@ -206,3 +206,10 @@ table.channels .hint { margin: 0; }
 .control-ref select { margin: 0; }
 .control-ref input { grid-column: 1 / -1; }
 .add-ref { width: 100%; border-style: dashed; font-size: 13px; }
+
+.cat-zaehler { border-top-color: #795548; border-left-color: #795548; }
+.device.cat-zaehler { background: #f7f2ef; }
+.library details { margin: 2px 0; }
+.library summary { cursor: pointer; font-size: 13px; padding: 6px 2px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; border-bottom: 1px solid var(--border); }
+.library summary:hover { color: inherit; }
+.library summary .count { font-weight: normal; margin-left: 4px; }

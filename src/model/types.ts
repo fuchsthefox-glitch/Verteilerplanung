@@ -14,6 +14,7 @@ export type DeviceCategory =
   | 'rcbo'
   | 'uess'
   | 'schuetz'
+  | 'zaehler'
   | 'klemme'
   | 'leerfeld'
   | 'knx'
@@ -67,6 +68,10 @@ export interface DeviceSpec {
   busSupplyMA?: number
   /** Abweichender Kennbuchstabe für das BMK, z. B. "G" für Spannungsversorgungen. */
   designationPrefix?: string
+  /** Zähler: direkte Messung oder über Stromwandler (…/5 A). */
+  meterMeasurement?: 'direkt' | 'wandler'
+  /** Zähler: einphasig oder Drehstrom. */
+  meterPhases?: 1 | 3
   /** Hersteller, nur bei Einträgen aus Herstellerkatalogen. */
   vendor?: string
 }
